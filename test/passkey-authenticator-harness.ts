@@ -12,6 +12,7 @@ import {
   CeremonyStore,
   PasskeyOptionsQuota,
   type PasskeyLoginDeps,
+  type PasskeyUsage,
 } from "../src/host/features/passkey/index.js";
 import type { HttpHandler } from "../src/host/shared/guard/index.js";
 import { LoginRateLimiter } from "../src/host/shared/rate-limit/index.js";
@@ -207,6 +208,8 @@ export interface PasskeyLoginHarness {
 
 export interface PasskeyLoginHarnessOptions {
   readonly ceremony?: CeremonyStore;
+  /** 缺省为只回落落盘值的空实现；成功路径可注入 spy。 */
+  readonly usage?: PasskeyUsage;
   readonly optionsQuota?: PasskeyOptionsQuota;
   readonly enforceCounter?: boolean;
   readonly cookieSecure?: boolean;
@@ -264,6 +267,10 @@ export function makePasskeyLoginHarness(
     cookieSecure: options.cookieSecure ?? true,
     ceremony,
     optionsQuota: options.optionsQuota ?? new PasskeyOptionsQuota(),
+    usage: options.usage ?? {
+      noteUsed: () => undefined,
+      lastUsedAt: (record) => record.lastUsedAt,
+    },
     settings: {
       rpId: TEST_RP_ID,
       origins: [TEST_ORIGIN],

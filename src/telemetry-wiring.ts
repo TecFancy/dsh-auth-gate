@@ -17,7 +17,7 @@ import { makeTelemetry, type SettingsService } from "./host/shared/telemetry/ind
 export interface TelemetryFields {
   /**
    * 匿名使用统计开关（默认 `true`，**可见可关**）：一次请求被门放行之后，最多每 24 小时发一次
-   * 匿名报文（包版本、Node 主版本、平台、架构、门模式 / TOTP 模式 / 用户数分桶）。不发用户名、
+   * 匿名报文（包版本、Node 主版本、平台、架构、门 / TOTP / passkey 模式与用户数分桶）。不发用户名、
    * 口令哈希、TOTP 密钥、会话 id、token、客户端 IP、请求路径或主机名；设为 `false` 后一次请求
    * 都不发。见 README「匿名使用统计」。
    */
@@ -40,6 +40,7 @@ export const telemetryConfigFields = {
 export interface TelemetryWiringConfig extends TelemetryFields {
   mode: "token" | "password";
   totp: "off" | "optional" | "required";
+  passkey: "off" | "optional" | "required";
   usersFile: string;
 }
 
@@ -59,6 +60,7 @@ export function wireTelemetry(ctx: Context, config: TelemetryWiringConfig): Admi
     enabled: config.telemetry,
     mode: config.mode,
     totp: config.totp,
+    passkey: config.passkey,
     installId: () => config.installId.get(),
     settings: () => settingsServiceOf(ctx),
     readUsers: async () => {

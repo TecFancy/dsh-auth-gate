@@ -343,7 +343,7 @@ TTL 到期。这个检查只看长度，不做熵估计，所以要用 CSPRNG �
 - 报文版本、包名与版本；
 - 一个随机安装 id（UUID v4），首次使用时生成，存在本插件的配置条目里；
 - Node 主版本、操作系统与 CPU 架构；
-- 本部署的三个事实：门模式（`token` 或 `password`）、TOTP 模式（`off`、`optional`、`required`）与用户数分桶（`1`、`2-5`、`6+`）。
+- 本部署的四个事实：门模式（`token` 或 `password`）、TOTP 模式（`off`、`optional`、`required`）、通行密钥模式（`off`、`optional`、`required`，token 模式恒为 `off`）与用户数分桶（`1`、`2-5`、`6+`）。
 
 它绝不包含用户名、口令哈希、TOTP 密钥、会话 id、token、客户端 IP、请求路径或主机名。失败是静默
 的：这次上报只有 5 秒、不重试、不写日志，也不拖慢它搭载的那次请求。

@@ -9,7 +9,7 @@ import { type PasskeyFailureContext } from "./passkey-login-failures.js";
 import type { PasskeyCounterStore, PasskeyCredentialMatch } from "../model/passkey-login.js";
 import type { AssertionVerdict } from "./passkey-assertion-verify.js";
 import type { PasskeyLoginFinishDeps } from "./passkey-login-finish.js";
-/** 成功路径：推进进程内计数器 → 清失败桶 → 注入 issueSession（受限语义由注入实现继承）。 */
+/** 成功路径：推进计数器 → 清失败桶 → 签发会话 → 记录使用（不 await 写盘）。 */
 export declare function completeLogin(deps: PasskeyLoginFinishDeps, counters: PasskeyCounterStore, res: ServerResponse, input: {
     readonly admission: Admission;
     readonly match: PasskeyCredentialMatch;

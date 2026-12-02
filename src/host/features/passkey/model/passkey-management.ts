@@ -65,13 +65,19 @@ export function parseTransports(raw: string): string[] {
   return transports;
 }
 
-/** 记录 → 列表行：只出 id 前缀与展示字段，绝不带 `publicKeyCose`/`passkeyUserHandle`。 */
-export function toPasskeySummary(record: PasskeyRecord): PasskeySummary {
+/**
+ * 记录 → 列表行：只出 id 前缀与展示字段，绝不带 `publicKeyCose`/`passkeyUserHandle`。
+ * 列表传入内存叠加后的 `lastUsedAt`；注册响应省略第二参，保留新记录的初始值 0。
+ */
+export function toPasskeySummary(
+  record: PasskeyRecord,
+  lastUsedAt = record.lastUsedAt,
+): PasskeySummary {
   return {
     idPrefix: record.credentialId.slice(0, PASSKEY_SUMMARY_PREFIX_LENGTH),
     label: record.label,
     createdAt: record.createdAt,
-    lastUsedAt: record.lastUsedAt,
+    lastUsedAt,
     backupEligible: record.be,
     backupState: record.bs,
     transports: [...record.transports],
@@ -128,7 +134,7 @@ export interface NewPasskeyInput {
   readonly createdAt: number;
 }
 
-/** 组装 `users.yaml` 的 `passkeys[]` 元素；`lastUsedAt` 恒 0（从未使用）。 */
+/** 组装记录；注册时 `lastUsedAt` 为 0，登录后由使用记录器即时更新内存并节流写盘。 */
 export function buildPasskeyRecord(input: NewPasskeyInput): PasskeyRecord {
   return {
     credentialId: input.credentialId,

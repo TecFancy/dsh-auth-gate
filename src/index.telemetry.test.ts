@@ -155,7 +155,7 @@ describe("apply: 匿名统计接线", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     mountProbe(server);
-    apply(makeCtx(server, settings), cfg());
+    apply(makeCtx(server, settings), cfg({ passkey: "required" }));
     // 启动应用本身不是"在用"：没有请求被放行就一个报文都不发。
     expect(fetchMock).not.toHaveBeenCalled();
     const guarded = probeHandler(server);
@@ -165,9 +165,9 @@ describe("apply: 匿名统计接线", () => {
     await flush();
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const payload = JSON.parse(bodyOf(requests[0]?.init)) as {
-      metrics: { mode: string; totp: string; users: string };
+      metrics: { mode: string; totp: string; passkey: string; users: string };
     };
-    expect(payload.metrics).toEqual({ mode: "token", totp: "off", users: "1" });
+    expect(payload.metrics).toEqual({ mode: "token", totp: "off", passkey: "off", users: "1" });
     // id 经宿主 settings 服务写回本插件的配置条目（命名空间 = 插件名）。
     expect(writes).toHaveLength(1);
     expect(writes[0]?.namespace).toBe("dsh-auth-gate");

@@ -438,7 +438,7 @@ The `POST` goes to `https://t.hi-ruofei.com/v1/ping` and carries exactly:
 - the payload version, the package name and version;
 - a random install id (UUID v4), generated on first use and stored in this plugin's config entry;
 - the Node major version, the operating system and the CPU architecture;
-- three facts about this deployment: the gate mode (`token` or `password`), the TOTP mode (`off`, `optional`, `required`) and the bucketed user count (`1`, `2-5`, `6+`).
+- four facts about this deployment: the gate mode (`token` or `password`), the TOTP mode (`off`, `optional`, `required`), the passkey mode (`off`, `optional`, `required`, always `off` in token mode) and the bucketed user count (`1`, `2-5`, `6+`).
 
 It never carries a user name, a password hash, a TOTP secret, a session id, a token, a client IP, a
 request path or a host name. Failures are silent: the request has five seconds, is never retried,
