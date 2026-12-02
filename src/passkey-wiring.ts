@@ -2,10 +2,13 @@ import type { ServerResponse } from "node:http";
 import z from "@deepseek-ai/schemastery";
 import {
   CeremonyStore,
+  makePasskeyUsageWriter,
   PasskeyOptionsQuota,
+  PasskeyUsageStore,
   registerPasskeyEndpoints,
   resolvePasskeySettings,
   type PasskeySettings,
+  type PasskeyUsageMutateUsers,
 } from "./host/features/passkey/index.js";
 import { hashPassword, issueLoginSession, verifyPassword } from "./host/features/password/index.js";
 import { verifyTotpCode } from "./host/features/totp/index.js";
@@ -196,12 +199,19 @@ export function makePasskeyWiring(input: PasskeyRouteWiringInput): () => void {
   const policy = parseClientIpPolicy(input.config.clientIpHeader, input.config.trustedProxyCidrs);
   const clientIp = makeClientIpResolver(policy, input.log);
   const settings = input.settings;
+  const mutateUsers: PasskeyUsageMutateUsers = (mutator) =>
+    mutateUsersFile(input.usersPath, mutator);
+  const usage = new PasskeyUsageStore({
+    write: makePasskeyUsageWriter(mutateUsers),
+    logger: input.log,
+  });
   return registerPasskeyEndpoints({
     register: (route) => input.server.register(route),
     sessions: () => input.auth.sessions,
     cookieSecure: input.config.cookieSecure,
     ceremony,
     optionsQuota,
+    usage,
     settings: {
       rpId: settings.rpId,
       rpName: settings.rpName,
@@ -243,7 +253,7 @@ export function makePasskeyWiring(input: PasskeyRouteWiringInput): () => void {
     passwordLoginDisabled: input.settings.passwordLoginDisabled,
     // 注册/管理/设置页（PR3）：再认证用口令 + TOTP，写盘走锁内 mutateUsersFile。
     management: {
-      mutateUsers: (mutator) => mutateUsersFile(input.usersPath, mutator),
+      mutateUsers,
       verify: verifyPassword,
       hash: hashPassword,
       verifyTotp: (secretB32, code, nowMs) => verifyTotpCode(secretB32, code, nowMs),

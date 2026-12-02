@@ -22,7 +22,8 @@ The plugin sends one anonymous usage ping per process per 24 hours, and only aft
 already been let through the login gate. The body is the shared contract's v1 shape, key for key:
 the payload version, the package name and version read once from this package's `package.json`, a
 random install id (UUID v4), the Node major version, the platform, the architecture, and this
-deployment's three facts - the gate `mode`, the `totp` mode, and the bucketed `users` count. It is a
+deployment's four facts - the gate `mode`, the `totp` mode, the configured `passkey` mode (always
+`off` in token mode), and the bucketed `users` count. It is a
 `POST` to `https://t.hi-ruofei.com/v1/ping` with a five-second abort signal, no retry, no log line,
 and no effect on the request it rode on.
 

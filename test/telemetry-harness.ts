@@ -71,6 +71,7 @@ export function harness(
     enabled: true,
     mode: "password",
     totp: "off",
+    passkey: "optional",
     installId: () => stored,
     settings: () => settings,
     users: () => 1,

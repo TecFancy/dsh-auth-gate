@@ -1,0 +1,6 @@
+# Bilingual-pair consistency record: the git blob hash of each side as
+# of the last confirmed-consistent state. Both languages carry equal
+# authority; after editing either side, bring the other along and re-record
+# with:  npm run bilingual:re-record -- .agents/notes/implemented/feature/2026-12-01-passkey-usage-and-telemetry
+2026-12-01-passkey-usage-and-telemetry.md: 8ae077ffd099f156c1f9b9b96555ebc2980b753e
+2026-12-01-passkey-usage-and-telemetry.zh.md: 597b2ce4d1eebbc16d36dc53f260bd869137f315

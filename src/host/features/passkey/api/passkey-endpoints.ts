@@ -39,7 +39,7 @@ import {
  * 超集，多一个可选的 `rpName`），因此用 `Omit` 而不是同时 extends 两个接口。
  */
 export interface PasskeyEndpointsDeps
-  extends Omit<PasskeyLoginDeps, "settings">, PasskeyManagementDeps {}
+  extends Omit<PasskeyLoginDeps, "settings" | "usage">, PasskeyManagementDeps {}
 
 /**
  * 注册全部 7 条 passkey 路由并返回合并 disposer（按注册逆序释放）。

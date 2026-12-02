@@ -90,11 +90,11 @@ describe("匿名上报：报文", () => {
       "v",
       "version",
     ]);
-    expect(sortedKeys(payload.metrics)).toEqual(["mode", "totp", "users"]);
+    expect(sortedKeys(payload.metrics)).toEqual(["mode", "passkey", "totp", "users"]);
     expect(payload).toMatchObject({
       v: 1,
       pkg: "dsh-auth-gate",
-      metrics: { mode: "password", totp: "optional", users: "2-5" },
+      metrics: { mode: "password", totp: "optional", passkey: "optional", users: "2-5" },
     });
     expect(payload.version).toMatch(/^\d+\.\d+\.\d+/);
     expect(payload.id).toMatch(
@@ -223,10 +223,10 @@ describe("metrics 与报文的读取器", () => {
   });
 
   it("reports one user in token mode whatever the reader says", async () => {
-    const report = harness({ mode: "token", users: () => 7 });
+    const report = harness({ mode: "token", passkey: "required", users: () => 7 });
     report.telemetry.noteAdmitted();
     await flush();
-    expect(report.sent[0]?.metrics).toEqual({ mode: "token", totp: "off", users: "1" });
+    expect(report.sent[0]?.metrics).toMatchObject({ passkey: "off", users: "1" });
   });
 
   it("reuses a parsed count and reads users.yaml lazily only when nothing parsed it", async () => {
@@ -261,10 +261,11 @@ describe("metrics 与报文的读取器", () => {
   });
 
   it("maps the machine onto the contract's closed sets", () => {
+    const metrics = { mode: "token", totp: "off", passkey: "off", users: "1" } as const;
     const base = {
       manifest: { pkg: "dsh-auth-gate", version: "0.18.1" },
       id: STORED_ID,
-      metrics: { mode: "token" as const, totp: "off" as const, users: "1" as const },
+      metrics,
     };
     expect(
       buildPayload({

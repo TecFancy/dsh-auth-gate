@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
  *
  * 它只回答两个问题：有多少台机器真的在跑这个插件、跑的是哪个版本。答案是匿名的：没有账号、
  * 没有自己的服务器、没有第三方 SDK；离开机器的只有契约里那份固定键集的报文 - 包名与版本、
- * 一个随机 id、Node 主版本、平台、架构，以及本部署的三个事实（门模式、TOTP 模式、用户数分桶）。
+ * 一个随机 id、Node 主版本、平台、架构，以及本部署的四个事实（门、TOTP、passkey 模式与用户数分桶）。
  * 用户名、口令哈希、TOTP 密钥、会话 id、token、客户端 IP、请求路径、主机名一律不出现。
  *
  * 两条规则决定实现形状：**惰性** - 没有周期定时器、不在加载时调用，进程起来了但没人用就不上报；
@@ -41,6 +41,7 @@ export type UsersBucket = "1" | "2-5" | "6+";
 export interface TelemetryMetrics {
   readonly mode: "token" | "password";
   readonly totp: "off" | "optional" | "required";
+  readonly passkey: "off" | "optional" | "required";
   readonly users: UsersBucket;
 }
 
@@ -115,6 +116,8 @@ export interface TelemetryOptions {
   readonly mode: "token" | "password";
   /** TOTP 模式，直接进 metrics。 */
   readonly totp: "off" | "optional" | "required";
+  /** passkey 配置模式；token 模式上报时归一为 `off`，不表示实际使用率。 */
+  readonly passkey: "off" | "optional" | "required";
   /** 现读 installId；空串 = 还没生成过。 */
   readonly installId: () => string;
   /**
@@ -214,7 +217,12 @@ export function buildPayload(input: {
     node: `v${host.nodeVersion.split(".")[0] ?? ""}`,
     os: hostOs(host.platform),
     arch: hostArch(host.arch),
-    metrics: { mode: input.metrics.mode, totp: input.metrics.totp, users: input.metrics.users },
+    metrics: {
+      mode: input.metrics.mode,
+      totp: input.metrics.totp,
+      passkey: input.metrics.passkey,
+      users: input.metrics.users,
+    },
   };
 }
 
@@ -300,7 +308,9 @@ export function makeTelemetry(options: TelemetryOptions): Telemetry {
   const metricsNow = async (): Promise<TelemetryMetrics | undefined> => {
     let users: UsersBucket | undefined = "1";
     if (options.mode === "password") users = usersBucket(await usersNow());
-    return users === undefined ? undefined : { mode: options.mode, totp: options.totp, users };
+    if (users === undefined) return undefined;
+    const passkey = options.mode === "password" ? options.passkey : "off";
+    return { mode: options.mode, totp: options.totp, passkey, users };
   };
 
   /** 一次上报；从 id 到 POST 全程吞错，放行它的请求早已返回。 */

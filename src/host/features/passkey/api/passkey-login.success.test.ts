@@ -103,8 +103,14 @@ function freshAuthenticator(): PasskeyAuthenticator {
 }
 
 describe("POST /auth/passkey/login: success path", () => {
-  it("issues a full session, clears the ceremony cookie and logs the credential prefix", async () => {
-    const harness = makePasskeyLoginHarness();
+  it("issues a full session, records usage and logs only the credential prefix", async () => {
+    const used: string[] = [];
+    const harness = makePasskeyLoginHarness({
+      usage: {
+        noteUsed: (credentialId) => used.push(credentialId),
+        lastUsedAt: (record) => record.lastUsedAt,
+      },
+    });
     registerPasskeyLoginEndpoints(harness.deps);
     const authenticator = freshAuthenticator();
     harness.users.set("alice", makeUserRecord(authenticator));
@@ -116,6 +122,7 @@ describe("POST /auth/passkey/login: success path", () => {
     expect(harness.issued).toEqual([
       { username: "alice", next: "/__probe", extra: [CLEAR_COOKIE] },
     ]);
+    expect(used).toEqual([authenticator.credentialId]);
     expect(harness.limiter.check(TEST_CLIENT_IP, "alice").allowed).toBe(true);
     expect(harness.logs).toContainEqual({
       level: "info",

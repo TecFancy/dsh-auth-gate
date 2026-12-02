@@ -36,7 +36,9 @@ export async function handlePasskeyList(
   });
   if (gate.kind === "handled") return;
   const records = sortPasskeysByCreatedAt(gate.context.authed.user.passkeys ?? []);
-  const body: PasskeyListResponse = { passkeys: records.map(toPasskeySummary) };
+  const body: PasskeyListResponse = {
+    passkeys: records.map((record) => toPasskeySummary(record, deps.usage.lastUsedAt(record))),
+  };
   sendPasskeyJson(res, 200, body);
 }
 

@@ -11,6 +11,10 @@ import type { WrappableServer } from "../../src/host/shared/guard/index.js";
 import { apply, Config, inject, name } from "../../src/index.js";
 import { hashPassword } from "../../src/host/features/password/index.js";
 import { writeUsersFile } from "../../src/host/entities/user/index.js";
+import {
+  expectPasskeyUsagePersisted,
+  waitForCondition,
+} from "./integration-passkey-usage-helpers.js";
 import { PASSKEY_PERMISSIONS_POLICY } from "../../src/host/shared/http/index.js";
 import {
   PasskeyAuthenticator,
@@ -22,14 +26,6 @@ type RealServer = WrappableServer & { readonly port: number };
 
 const TEST_PASSWORD = "s3cret-pw";
 const RP_ID = "localhost";
-
-async function waitFor(condition: () => boolean, timeoutMs = 5_000): Promise<void> {
-  const start = Date.now();
-  while (!condition()) {
-    if (Date.now() - start > timeoutMs) throw new Error("timed out waiting for condition");
-    await new Promise((resolve) => setTimeout(resolve, 50));
-  }
-}
 
 /** 写一条手工 seeded passkey：`users.yaml` 的 `passkeys[]` 与自造认证器逐字对应。 */
 async function seedPasskeyUser(
@@ -133,7 +129,7 @@ async function mountPasskeyStack(): Promise<PasskeyStack> {
       },
     ),
   );
-  await waitFor(() => ctx.get("auth")!.sessions !== undefined);
+  await waitForCondition(() => ctx.get("auth")!.sessions !== undefined);
   return { fibers, root, base: `http://127.0.0.1:${server.port}`, origin, authenticator };
 }
 
@@ -226,6 +222,7 @@ describe("integration: passkey login over a real HTTP stack", () => {
         name: "alice",
         passkeyEnabled: true,
       });
+      await expectPasskeyUsagePersisted(stack.root, stack.authenticator.credentialId);
     } finally {
       await unmountStack(stack);
     }
