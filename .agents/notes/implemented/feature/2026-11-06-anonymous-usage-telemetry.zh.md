@@ -17,8 +17,9 @@ Legacy ID: D34
 
 本插件每进程每 24 小时最多发一次匿名使用统计，而且只在一次请求已经通过登录门之后。报文是两包
 共享契约的 v1 形状，逐键一致：报文版本、从本包 `package.json` 读一次的包名与版本、一个随机安装
-id（UUID v4）、Node 主版本、平台、架构，以及本部署的三个事实 - 门 `mode`、`totp` 模式与用户数
-分桶 `users`。它是对 `https://t.hi-ruofei.com/v1/ping` 的一次 `POST`，带 5 秒中止信号，不重试、
+id（UUID v4）、Node 主版本、平台、架构，以及本部署的四个事实 - 门 `mode`、`totp` 模式、配置的
+`passkey` 模式（token 模式恒为 `off`）与用户数分桶 `users`。它是对 `https://t.hi-ruofei.com/v1/ping`
+的一次 `POST`，带 5 秒中止信号，不重试、
 不写日志，也不影响它搭载的那次请求。
 
 `telemetry` 是普通、**可见**的配置项，默认 `true`；`false` 表示一个请求都不发。`installId` 声明

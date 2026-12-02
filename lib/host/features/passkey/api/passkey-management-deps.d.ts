@@ -11,6 +11,7 @@ import type { PasskeyAdminErrorBody, PasskeyListResponse, PasskeySettingsRespons
 import type { LoginRateLimiter } from "../../../shared/rate-limit/index.js";
 import type { CeremonyStore } from "../model/ceremony-store.js";
 import type { PasskeyLoginSettings } from "../model/passkey-login.js";
+import type { PasskeyUsage } from "../model/passkey-usage.js";
 /** 管理端点需要的 WebAuthn 参数（比登录多一个 `rpName`，注册 options 的展示名）。 */
 export interface PasskeyManagementSettings extends PasskeyLoginSettings {
     /** 浏览器 passkey 弹窗里的 RP 展示名；缺省回退 `"DeepSeek Harness"`。 */
@@ -40,6 +41,8 @@ export interface PasskeyManagementDeps {
     readonly cookieName: string;
     readonly cookieSecure: boolean;
     readonly ceremony: CeremonyStore;
+    /** 与登录共用的使用记录器；列表读取落盘值与内存值的较大者。 */
+    readonly usage: PasskeyUsage;
     readonly settings: PasskeyManagementSettings;
     readonly publicHost: string;
     readonly loadUsers: () => Promise<UsersLoadResult>;

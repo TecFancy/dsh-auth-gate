@@ -1,8 +1,8 @@
 /**
  * passkey 认证面（M6）：ceremony 一次性存储、不透明 ceremony cookie、从既有扁平配置
  * 派生的 WebAuthn 参数（RP ID / origin 白名单 / 策略开关），以及 `dsh-auth passkey`
- * 运维子命令。model 段无 IO、无日志；端点与启动自检由 root 侧装配使用这里的公共 API。
- * 新增导出必须在此登记。
+ * 运维子命令。model 段不直接持有 IO；使用记录器的写盘与日志由 root 侧注入。
+ * 端点与启动自检由 root 侧装配使用这里的公共 API。新增导出必须在此登记。
  */
 export { CeremonyStore } from "./model/ceremony-store.js";
 export type {
@@ -67,6 +67,17 @@ export type {
   PasskeyCredentialMatch,
   PasskeyLoginSettings,
 } from "./model/passkey-login.js";
+export {
+  makePasskeyUsageWriter,
+  PASSKEY_USAGE_WRITE_INTERVAL_MS,
+  PasskeyUsageStore,
+} from "./model/passkey-usage.js";
+export type {
+  PasskeyUsage,
+  PasskeyUsageMutateUsers,
+  PasskeyUsageStoreOptions,
+  PasskeyUsageWriter,
+} from "./model/passkey-usage.js";
 export { PasskeyOptionsQuota } from "./model/options-quota.js";
 export type {
   PasskeyOptionsQuotaCheck,

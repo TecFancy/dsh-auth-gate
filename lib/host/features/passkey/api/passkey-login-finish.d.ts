@@ -8,12 +8,15 @@ import type { SessionStore } from "../../../entities/session/index.js";
 import type { UserRecord, UsersLoadResult } from "../../../entities/user/index.js";
 import { type LoginRateLimiter } from "../../../shared/rate-limit/index.js";
 import type { CeremonyStore } from "../model/ceremony-store.js";
+import type { PasskeyUsage } from "../model/passkey-usage.js";
 import { PasskeyCounterStore, type PasskeyLoginSettings } from "../model/passkey-login.js";
 /** finish 端点需要的依赖子集（`PasskeyLoginDeps` 在此基础上只多一个 `register`）。 */
 export interface PasskeyLoginFinishDeps {
     readonly sessions: () => SessionStore | undefined;
     readonly cookieSecure: boolean;
     readonly ceremony: CeremonyStore;
+    /** 验签成功后同步记内存、异步节流写盘；与凭据列表共用同一实例。 */
+    readonly usage: PasskeyUsage;
     readonly settings: PasskeyLoginSettings;
     readonly publicHost: string;
     readonly loadUsers: () => Promise<UsersLoadResult>;

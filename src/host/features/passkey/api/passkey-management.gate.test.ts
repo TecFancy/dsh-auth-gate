@@ -7,6 +7,7 @@ import {
   PASSKEY_SETTINGS_PATH,
 } from "../../../shared/protocol/index.js";
 import { registerPasskeyEndpoints } from "./passkey-endpoints.js";
+import { PasskeyUsageStore } from "../model/passkey-usage.js";
 import {
   makeManagementHarness,
   makePasskeyRecord,
@@ -220,6 +221,24 @@ describe("passkey management: list", () => {
     });
     expect(res.body).not.toContain(older.publicKeyCose);
     expect(res.body).not.toContain("passkeyUserHandle");
+  });
+
+  it("overlays the in-memory last-used time without waiting for persistence", async () => {
+    const usage = new PasskeyUsageStore({
+      now: () => 123_456,
+      write: () => new Promise(() => undefined),
+      logger: { warn: () => undefined },
+    });
+    const harness = makeManagementHarness({ usage });
+    mount(harness);
+    const used = makePasskeyRecord({ createdAt: 10, label: "Used" });
+    const unused = makePasskeyRecord({ createdAt: 20, label: "Unused" });
+    harness.users.set("alice", makeUser({ passkeys: [used, unused] }));
+    usage.noteUsed(used.credentialId);
+    const cookie = await harness.issueSessionCookie("alice");
+    const res = await send(harness, PASSKEY_PATH, { method: "GET", cookie });
+    const body = JSON.parse(res.body) as { passkeys: { lastUsedAt: number }[] };
+    expect(body.passkeys.map((record) => record.lastUsedAt)).toEqual([123_456, 0]);
   });
 
   it("returns an empty list for a user without passkeys", async () => {

@@ -10,7 +10,7 @@ import type { PasskeyCounterStore, PasskeyCredentialMatch } from "../model/passk
 import type { AssertionVerdict } from "./passkey-assertion-verify.js";
 import type { PasskeyLoginFinishDeps } from "./passkey-login-finish.js";
 
-/** 成功路径：推进进程内计数器 → 清失败桶 → 注入 issueSession（受限语义由注入实现继承）。 */
+/** 成功路径：推进计数器 → 清失败桶 → 签发会话 → 记录使用（不 await 写盘）。 */
 export async function completeLogin(
   deps: PasskeyLoginFinishDeps,
   counters: PasskeyCounterStore,
@@ -34,6 +34,7 @@ export async function completeLogin(
   counters.advance(match.record, verdict.newCounter);
   admission.settle("success", match.username);
   await deps.issueSession(res, store, match.username, next, match.user, [clearCookie]);
+  deps.usage.noteUsed(match.record.credentialId);
   deps.logger.info(
     `passkey login succeeded: ${match.username} (credential ${match.record.credentialId.slice(0, 8)})`,
   );

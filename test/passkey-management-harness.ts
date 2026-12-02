@@ -11,6 +11,7 @@ import {
   CeremonyStore,
   PasskeyOptionsQuota,
   type PasskeyEndpointsDeps,
+  type PasskeyUsage,
 } from "../src/host/features/passkey/index.js";
 import type { HttpHandler } from "../src/host/shared/guard/index.js";
 import { LoginRateLimiter } from "../src/host/shared/rate-limit/index.js";
@@ -110,6 +111,7 @@ export function makePasskeyRecord(overrides: Partial<PasskeyRecord> = {}): Passk
 
 /** 可变状态盒：deps 的闭包与 harness 的访问器共享同一份。 */
 interface HarnessState {
+  readonly usage: PasskeyUsage;
   readonly routes: ManagementRoute[];
   readonly logs: { level: string; message: unknown }[];
   readonly users: Map<string, UserRecord>;
@@ -137,6 +139,7 @@ function makeDeps(state: HarnessState): PasskeyEndpointsDeps {
     cookieSecure: true,
     ceremony: state.ceremony,
     optionsQuota: new PasskeyOptionsQuota(),
+    usage: state.usage,
     settings: {
       rpId: TEST_RP_ID,
       rpName: "DeepSeek Harness",
@@ -184,9 +187,17 @@ function makeDeps(state: HarnessState): PasskeyEndpointsDeps {
   };
 }
 
+export interface ManagementHarnessOptions {
+  readonly usage?: PasskeyUsage;
+}
+
 /** 构造 harness：deps + 可观察状态 + 会话签发。 */
-export function makeManagementHarness(): ManagementHarness {
+export function makeManagementHarness(options: ManagementHarnessOptions = {}): ManagementHarness {
   const state: HarnessState = {
+    usage: options.usage ?? {
+      noteUsed: () => undefined,
+      lastUsedAt: (record) => record.lastUsedAt,
+    },
     routes: [],
     logs: [],
     users: new Map(),

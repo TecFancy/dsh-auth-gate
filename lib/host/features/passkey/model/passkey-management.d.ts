@@ -27,8 +27,11 @@ export declare function normalizePasskeyLabel(raw: string): string | undefined;
  * 未知值静默丢弃（认证器上报的 transport 只是提示，不是安全边界）。
  */
 export declare function parseTransports(raw: string): string[];
-/** 记录 → 列表行：只出 id 前缀与展示字段，绝不带 `publicKeyCose`/`passkeyUserHandle`。 */
-export declare function toPasskeySummary(record: PasskeyRecord): PasskeySummary;
+/**
+ * 记录 → 列表行：只出 id 前缀与展示字段，绝不带 `publicKeyCose`/`passkeyUserHandle`。
+ * 列表传入内存叠加后的 `lastUsedAt`；注册响应省略第二参，保留新记录的初始值 0。
+ */
+export declare function toPasskeySummary(record: PasskeyRecord, lastUsedAt?: number): PasskeySummary;
 /** 列表顺序：`createdAt` 升序（同刻按 credentialId 稳定排序，client 不重排）。 */
 export declare function sortPasskeysByCreatedAt(records: readonly PasskeyRecord[]): PasskeyRecord[];
 /** 前缀匹配结论：未命中 / 歧义 / 唯一命中。 */
@@ -61,5 +64,5 @@ export interface NewPasskeyInput {
     readonly label: string;
     readonly createdAt: number;
 }
-/** 组装 `users.yaml` 的 `passkeys[]` 元素；`lastUsedAt` 恒 0（从未使用）。 */
+/** 组装记录；注册时 `lastUsedAt` 为 0，登录后由使用记录器即时更新内存并节流写盘。 */
 export declare function buildPasskeyRecord(input: NewPasskeyInput): PasskeyRecord;
