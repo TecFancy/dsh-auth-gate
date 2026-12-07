@@ -12,6 +12,7 @@
 | [`architecture.md`](architecture_zh.md) | 源码树的形状和分层规则：host/client 两个半边、FSD 层、`src/protocol/` 跨半边契约、两道分层门禁 | 加 slice、在层之间移动文件、写路由字面量之前 |
 | [`security.md`](security_zh.md) | 插件永远不能破坏的否定式保证：失败即关闭、包装不 fork、每个入口都被守卫、跨站弹回、受信反代、会话撤销、通行密钥登录与 passkey-only、启动 token 的首次引导窗口、放行后重铸、签名挑战 cookie、scrypt、示例域名、构建一致性，以及刻意不防的东西 | 改守卫、门、会话、登录页之前 |
 | [`conventions.md`](conventions_zh.md) | 常驻约定：命令、钩子、门禁、代码风格、提交信息、CI、发版、分支卫生、依赖政策 | 每个会话 |
+| [`configuration.md`](configuration_zh.md) | `dsh-auth-gate` 挂载行的全部字段：挂载与覆盖、完整字段表（模式、TOTP、cookie、限速、通行密钥、匿名统计）、token 长度下界 | 部署配置，或某个开关行为不符合预期时 |
 | [`deployed/`](deployed/) | 部署运维：[deployment](deployed/deployment_zh.md)（验收清单 A-J、备份、升级）、[reverse-proxy](deployed/reverse-proxy_zh.md)（反代部署）、[local-proxy](deployed/local-proxy_zh.md)（配置面本地代理）、[known-limitations](deployed/known-limitations_zh.md)（README 短清单的完整版） | 部署、排障、升级 |
 | [`decisions.md`](decisions_zh.md) | D1-D40 的**兼容表**，不是活索引。决策本身在 [`.agents/notes/`](../.agents/notes/) | 代码注释引用了 `D<n>` 时 |
 | [`demo/`](demo/) | README 效果图（登录页、TOTP 验证码页、账号安全页、通行密钥区块；统一英文界面 + 浅色主题） | README 引用 |

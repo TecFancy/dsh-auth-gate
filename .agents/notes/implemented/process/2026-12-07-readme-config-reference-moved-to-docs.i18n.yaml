@@ -1,0 +1,6 @@
+# Bilingual-pair consistency record: the git blob hash of each side as
+# of the last confirmed-consistent state. Both languages carry equal
+# authority; after editing either side, bring the other along and re-record
+# with:  npm run bilingual:re-record -- .agents/notes/implemented/process/2026-12-07-readme-config-reference-moved-to-docs
+2026-12-07-readme-config-reference-moved-to-docs.md: b65dde216f98ec6026f941850ac16a3c4d67da0f
+2026-12-07-readme-config-reference-moved-to-docs.zh.md: 9af7460cd5a8176be1c5b29c6f72f56472d56105

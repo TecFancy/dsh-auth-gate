@@ -95,8 +95,7 @@ byte-stable across Windows/Linux builders.
     durability.
   - Comments state non-obvious contracts only (invariants, race ordering,
     security boundaries); no control-flow narration, no code restatement.
-  - README carries the consumer contract: configuration, semantics, failure
-    modes, limitations, extension points.
+  - README carries the consumer contract summary; details link into `docs/`.
   - One explanation has one home; repeat only essential contract facts
     locally and link the rationale.
   - No leaked reasoning transcripts: no citations of uncommitted drafts or
