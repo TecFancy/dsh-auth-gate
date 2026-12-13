@@ -214,10 +214,15 @@ _读凭据的同时还能联网_。这是披露，不是判决；对本插件来
 一次性标记 cookie 把这件事限制在最多多一跳，所以重铸不成功时留下的是 dsh 自己的 401，而不是
 重定向环（[重铸笔记](.agents/notes/implemented/bug-fix/2026-11-16-host-cookie-rebridge.zh.md)）。
 
-设置面板里有一个醒目的**「Sign out」（退出登录）**按钮，位置在**Settings → General
-（设置 → 通用设置）**页最后一行设置项的下方。它是居中、危险色的实心按钮（16px 门形图标加
-本地化文字，配色使用主题 token，深浅色自适应）；文案跟随 GUI 语言切换，用的就是设置页语言切换
-那套机制。点击后执行的仍是原有的原生登出流程 `POST /auth/logout?next=/`。
+设置面板里有一个醒目的**「Sign out」（退出登录）**按钮，位置在**「Account security」
+（账号安全）**分区——设置导航里的最后一项——的最下方，是版本页脚之前的最后一个操作块。
+它是居中、危险色的实心按钮（16px 门形图标加本地化文字，配色使用主题 token，深浅色自适应）；
+文案跟随 GUI 语言切换，用的就是设置页语言切换那套机制。点击后执行的仍是原有的原生登出流程
+`POST /auth/logout?next=/`。
+
+这个按钮原先注册在 设置 → 通用设置 的 `settings.general.item` 行。dsh 0.3 起该页按
+`settings.general.group` 分组渲染，legacy 的 item 槽只属于第一个「常规」卡片——order 再大
+也越不过后面的分组，按钮于是卡在页面中部。插件自己的账号安全页是唯一始终压轴的入口。
 
 已登录的用户还可以在设置面板的**「Account security」（账号安全）**分区里自助改密码（仅密码模式）：
 需要填写当前密码和两次新密码，账号绑定了 TOTP 时再加一次验证码。面板标题旁的图标是本插件自己
@@ -308,7 +313,7 @@ bundle 挂载行（id 为 `dsh-auth-gate`，由 `dsh plugin add` 自动插入）
 | `revokeSweepMs`         | `5000`                       | 密码模式：被 `dsh-auth user disable` 禁用的用户，其**已签发**的会话会在多长时间（毫秒）内被吊销。`0` 表示不清理已有会话（此时禁用只拦新登录）                                                                                                                                                                                                                                                                                     |
 | `clientIpHeader`        | `""`                         | 限速用的客户端真实 IP 请求头（`x-forwarded-for`；Cloudflare 后面可用 `cf-connecting-ip`）。留空表示完全不读取请求头。只有当请求的对端落在 `trustedProxyCidrs` 内时才会读取；不配置时，同机反代会造成所有客户端共用一个锁定桶（issue #74）                                                                                                                                                                                         |
 | `trustedProxyCidrs`     | `["127.0.0.0/8", "::1/128"]` | 哪些对端有权提供 `clientIpHeader`（默认只信任回环；没有地址的对端，例如 Unix socket，视为本地）。无效条目会被丢弃并记 error 日志，信任范围收窄为回环；显式写成 `[]` 表示谁都不信任；`0.0.0.0/0` 和 `::/0` 一律拒绝                                                                                                                                                                                                                |
-| `logoutOrder`           | `1000`                       | 「退出登录」按钮在 设置 → 通用设置 页里的排序值（数值越大越靠下）。如果其他插件注册了更大的值，可以调大这个数                                                                                                                                                                                                                                                                                                                     |
+| `logoutOrder`           | `1000`                       | **已废弃，不再生效。**「退出登录」按钮已移到「账号安全」页底部，设置槽位 order 不再适用。字段仍被接受并由 `/auth/status` 回显，只为兼容既有配置与缓存里的旧 client bundle                                                                                                                                                                                                                                                         |
 | `passkey`               | `"off"`                      | 仅密码模式。`"optional"` 打开通行密钥登录与注册；`"required"` 把实例切成 passkey-only（口令与「口令 + TOTP」都不能建立会话，登录页只渲染通行密钥入口）；`"off"` 关闭（端点不注册，`/auth/passkey/*` 返回 404）。依赖 `publicHost` 与 HTTPS，配置不成立时记 error 日志并按 off 处理，不影响口令登录——**`"required"` 除外**：那时口令登录保持关闭，登录页显示固定原因码（改回 `"optional"` 并重启即可恢复）                         |
 | `passkeyRpName`         | `"DeepSeek Harness"`         | 浏览器通行密钥弹窗里显示的站点名（不参与校验）                                                                                                                                                                                                                                                                                                                                                                                    |
 | `passkeyRpId`           | `""`                         | RP ID 覆盖值；留空取 `publicHost` 的 hostname。必须是域名（不能是 IP、不能带端口或 scheme）                                                                                                                                                                                                                                                                                                                                       |

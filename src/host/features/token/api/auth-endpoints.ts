@@ -43,7 +43,7 @@ export interface AuthEndpointsDeps {
   cookieName: string;
   cookieSecure: boolean;
   sessionTtl: number; // 秒
-  /** 「退出登录」按钮在通用设置页的槽位 order（经 /auth/status 透传 client）。 */
+  /** @deprecated `logoutOrder` 已退役（退出按钮在「账号安全」页底部）；仅为旧 client 回显。 */
   logoutOrder: number;
   /**
    * passkey 登录是否启用（配置透传）：token 模式由根接线传 `false`（缺省同 `false`）。

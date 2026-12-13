@@ -1,6 +1,7 @@
 # Agent Note: Configurable logout CTA order
 
 Status: implemented
+Archived: 2026-12-13
 Legacy ID: D4
 
 [English](2026-08-30-configurable-logout-order.md) | 中文

@@ -91,24 +91,6 @@ describe("parseAccountStatus: mode and version", () => {
   });
 });
 
-/**
- * `logoutOrder` 也是白名单解析：只有整数才进视图，client 入口据此决定是否按 host 配置重注册；
- * 非整数/字符串/缺失一律 `undefined`（入口保留默认 order）。
- */
-describe("parseAccountStatus: logoutOrder", () => {
-  it("keeps an integer", () => {
-    expect(parseAccountStatus({ authenticated: false, logoutOrder: 5000 }).logoutOrder).toBe(5000);
-  });
-
-  it("leaves non-integers and missing values undefined", () => {
-    for (const value of [undefined, 1000.5, "1000", null, true]) {
-      expect(
-        parseAccountStatus({ authenticated: false, logoutOrder: value }).logoutOrder,
-      ).toBeUndefined();
-    }
-  });
-});
-
 function statusResponse(body: unknown): Response {
   return { ok: true, status: 200, json: () => Promise.resolve(body) } as unknown as Response;
 }

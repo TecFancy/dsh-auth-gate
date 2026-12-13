@@ -156,7 +156,7 @@ curl -s -i -d "username=admin&password=<口令>" http://127.0.0.1:3081/auth/logi
 
 # I. 浏览器通路（可选，须 https 环境）：无痕窗口访问 → 302 到 /auth/login →
 #    登录 → 进入实例；设置面板里有醒目的「退出登录 / Sign out」按钮
-#    （设置 → 通用设置 页最下方），
+#    （设置 → 账号安全 页最下方），
 #    也可 URL 访问 /auth/logout?next=/ 登出。
 
 # J. 自助改密（仅 password 模式）。放最后：它会改掉口令。

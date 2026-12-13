@@ -3,15 +3,15 @@ import { type AuthMode, type StatusResponse } from "../../../shared/api/index.ts
  * `GET /auth/status` 的「关于我」视图：线上形状 `StatusResponse`（跨半边契约 D31）去掉本视图
  * 不消费的 `mustChangePassword`。
  *
- * **加法兼容**：身份字段是 PR1 才有的（旧服务端只回 `authenticated`/`logoutOrder`），
+ * **加法兼容**：身份字段是 PR1 才有的（旧服务端只回 `authenticated`），
  * 任一身份字段缺失即视为「不渲染管理块」，其余行为一字不变（契约 §1.1 / §3.3）。
+ * 线上仍恒在的 `logoutOrder` 不进视图：退出按钮已移到「账号安全」页底部，client
+ * 不再按槽位 order 重注册；该键只为旧 client bundle 保留回显（见 `src/index.ts`）。
  * `passkeyEnabled` 线上恒在（配置透传），但旧服务端没有它：视图里因此是可选的，
  * 缺失即 `undefined`（「不知道」，调用方不得据此推断关闭）。`mode`/`version` 同理：
  * 缺席只是「不知道」，页脚据此少渲染一行，不反推实例是什么模式。
  */
 export type AccountStatusView = Omit<StatusResponse, "logoutOrder" | "mustChangePassword" | "passkeyEnabled" | "passwordLoginDisabled" | "mode" | "version"> & {
-    /** 「退出登录」按钮的槽位 order；缺失/非整数为 `undefined`（入口保留默认值）。 */
-    logoutOrder?: number | undefined;
     passkeyEnabled?: boolean | undefined;
     /** 口令登录是否被策略关闭（`passkey: "required"`）；旧服务端缺该键 → `undefined`。 */
     passwordLoginDisabled?: boolean | undefined;
@@ -46,8 +46,8 @@ export type AccountStatusState = {
  */
 export declare function parseAccountStatus(body: unknown): AccountStatusView;
 /**
- * 共享的 `/auth/status` 探针（C9）：插件入口的 logout-order 探针、账户区状态 hook 与登出按钮
- * 在**同一次页面加载**里只发一个请求；每个调用方的 signal 只退订自己（最后一个退订才 abort）。
+ * 共享的 `/auth/status` 探针（C9）：账户区状态 hook 与登出按钮在**同一次页面加载**里只发
+ * 一个请求；每个调用方的 signal 只退订自己（最后一个退订才 abort）。
  */
 export declare function requestAccountStatus(signal?: AbortSignal): Promise<AccountStatusResult>;
 /** 会话状态探针：挂载/重试时经共享探针读一次；卸载即退订（不会卸载后 setState）。 */

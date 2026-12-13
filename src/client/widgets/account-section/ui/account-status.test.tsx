@@ -134,7 +134,8 @@ describe("useAccountStatus", () => {
     const init = requests[0]![1]!;
     expect(init.credentials).toBe("same-origin");
     expect(init.signal).toBeInstanceOf(AbortSignal);
-    expect(statusViewOf(container)).toEqual({ authenticated: false, logoutOrder: 1000 });
+    // logoutOrder 不再进视图（退出按钮在「账号安全」页底部，client 不消费该键）。
+    expect(statusViewOf(container)).toEqual({ authenticated: false });
     cleanup(root, container);
   });
 
@@ -147,7 +148,6 @@ describe("useAccountStatus", () => {
     const { root, container } = await render(createElement(StatusProbe));
     expect(statusViewOf(container)).toEqual({
       authenticated: true,
-      logoutOrder: 1000,
       name: "alice",
       role: "admin",
       disabled: false,
@@ -160,7 +160,7 @@ describe("useAccountStatus", () => {
   it("keeps additive fields undefined for an old server and for illegal values", async () => {
     routeFetch(() => statusBody({ authenticated: true, logoutOrder: 1000 }));
     const old = await render(createElement(StatusProbe));
-    expect(statusViewOf(old.container)).toEqual({ authenticated: true, logoutOrder: 1000 });
+    expect(statusViewOf(old.container)).toEqual({ authenticated: true });
     cleanup(old.root, old.container);
 
     routeFetch(() =>

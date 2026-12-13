@@ -1,0 +1,6 @@
+# Bilingual-pair consistency record: the git blob hash of each side as
+# of the last confirmed-consistent state. Both languages carry equal
+# authority; after editing either side, bring the other along and re-record
+# with:  npm run bilingual:re-record -- .agents/notes/implemented/bug-fix/2026-12-13-logout-cta-at-account-page-bottom
+2026-12-13-logout-cta-at-account-page-bottom.md: 1b1863e825850b57efed111c1d426344d9d3b611
+2026-12-13-logout-cta-at-account-page-bottom.zh.md: e256d740a8fa1434d4ecd80509b9c729c9da2610

@@ -175,8 +175,8 @@ for i in 1 2 3 4 5 6; do curl -s -o /dev/null -w "%{http_code}\n" -d "username=a
 curl -s -i -d "username=admin&password=<password>" http://127.0.0.1:3081/auth/login | head -3  # 429 + retry-after
 
 # I. Browser path (optional, requires an https environment): incognito window → visit → 302 to /auth/login →
-#    login → enter the instance; a prominent "Sign out / 退出登录" button sits inside the Settings panel
-#    (Settings → General, bottom), or visit /auth/logout?next=/ via URL to log out.
+#    login → enter the instance; a prominent "Sign out / 退出登录" button sits at the bottom of the
+#    Settings → Account security page, or visit /auth/logout?next=/ via URL to log out.
 
 # J. Self-service password change (password mode only). Run last: it changes the password.
 curl -s -i -b jar -X POST http://127.0.0.1:3081/auth/password \

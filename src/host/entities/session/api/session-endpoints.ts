@@ -23,7 +23,7 @@ export interface AuthHttpDeps {
   readonly sessions: () => SessionStore | undefined;
   readonly cookieName: string;
   readonly cookieSecure: boolean;
-  /** 「退出登录」按钮在通用设置页的槽位 order（经 /auth/status 透传 client）。 */
+  /** @deprecated `logoutOrder` 已退役（退出按钮在「账号安全」页底部）；仅为旧 client 回显。 */
   readonly logoutOrder: number;
   /**
    * passkey 登录是否对本实例启用（配置透传）：恒写进 `/auth/status`，缺省 `false`。
