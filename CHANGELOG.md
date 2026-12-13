@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.2](https://github.com/TecFancy/dsh-auth-gate/compare/v0.25.1...v0.25.2) (2026-12-13)
+
+
+### Bug Fixes
+
+* **client:** move the sign-out CTA to the account security page ([#172](https://github.com/TecFancy/dsh-auth-gate/issues/172)) ([cd4666b](https://github.com/TecFancy/dsh-auth-gate/commit/cd4666b0923e164f462b420e89e057fabebf31aa))
+
 ## [0.25.1](https://github.com/TecFancy/dsh-auth-gate/compare/v0.25.0...v0.25.1) (2026-11-26)
 
 
