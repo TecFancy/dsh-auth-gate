@@ -122,7 +122,8 @@ describe("SettingsAccountSection post-success wiring", () => {
     const { root, container } = await renderSuccess();
     expect(container.textContent).toContain("密码已改");
     expect(container.textContent).toContain("重新登录");
-    expect(container.querySelector("form")).toBeNull();
+    // 改密表单已收成成功态；页面底部仍留着登出表单（页面最后一个操作块），所以按输入框断言。
+    expect(container.querySelector('input[name="password"]')).toBeNull();
     act(() => {
       root.unmount();
     });

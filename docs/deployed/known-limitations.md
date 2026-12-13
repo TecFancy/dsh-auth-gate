@@ -118,8 +118,9 @@ plugin, with the mechanism behind it and the decision record that fixed it.
   failure history. Restarting the server clears all limiter state. There is no
   setting that separates users who share one address; if the collateral is
   unacceptable, give the instance an address of its own.
-- Sign out from the GUI: a prominent "Sign out / 退出登录" button sits in the
-  Settings panel (Settings → General, bottom) — client half, requires the
+- Sign out from the GUI: a prominent "Sign out / 退出登录" button sits at the
+  bottom of the Settings → Account security page (the last Settings nav entry,
+  above the version footer) — client half, requires the
   web app's client bundle (dsh 0.1.0-rc.6+); the direct
   `/auth/logout?next=/` URL always works as a fallback.
 - Changing a password revokes the user's sessions only **after** the new hash is on

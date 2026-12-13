@@ -14,7 +14,7 @@
 | D1 | 认证门失败即关闭（fail-closed） | implemented | [note](../.agents/notes/implemented/architecture/2026-08-30-fail-closed-auth-gate.zh.md) |
 | D2 | 守卫包装 webServer，不 fork | implemented | [note](../.agents/notes/implemented/architecture/2026-08-30-guard-wrap-seam.zh.md) |
 | D3 | scrypt 参数随哈希存储，验证按存储值重派生 | implemented | [note](../.agents/notes/implemented/architecture/2026-08-30-scrypt-portable-params.zh.md) |
-| D4 | 退出按钮槽位 order 可配置 | implemented | [note](../.agents/notes/implemented/feature/2026-08-30-configurable-logout-order.zh.md) |
+| D4 | 退出按钮槽位 order 可配置（已归档，被账号安全页底部位置取代） | archived | [note](../.agents/notes/archived/feature/2026-08-30-configurable-logout-order.zh.md) |
 | D5 | src 分层 + 跨 slice 只走 barrel（已归档，被 D30 取代） | archived | [note](../.agents/notes/archived/architecture/2026-08-30-layered-src-with-barrels.zh.md) |
 | D6 | TOTP 两段式登录采用无状态挑战 cookie | implemented | [note](../.agents/notes/implemented/architecture/2026-08-30-totp-two-stage-challenge-cookie.zh.md) |
 | D7 | TOTP 三态配置，默认 off | implemented | [note](../.agents/notes/implemented/feature/2026-08-30-totp-config-off-by-default.zh.md) |

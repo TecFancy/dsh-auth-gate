@@ -44,7 +44,10 @@ export type Unchecked<T> = Partial<Record<T extends unknown ? keyof T : never, u
  */
 export interface StatusResponse {
   authenticated: boolean;
-  /** 「退出登录」按钮在通用设置页的槽位 order（host 配置透传）。 */
+  /**
+   * @deprecated 退出按钮已移到「账号安全」页底部，client 不再消费该键。
+   * 仍恒在：既有部署的旧 client bundle 仍按它决定通用设置页里的槽位 order。
+   */
   logoutOrder: number;
   /**
    * 本实例是否启用了通行密钥（passkey）登录：host 配置透传，恒在。

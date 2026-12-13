@@ -2,10 +2,12 @@ import { Component, type ReactNode } from "react";
 import {
   ACCOUNT_DICT_EN,
   ACCOUNT_KEYS,
+  LOGOUT_DICT_EN,
   translateFrom,
   type AccountTranslate,
 } from "../../../shared/i18n/index.ts";
 import { AccountContext, AccountPasswordForm } from "../../../features/change-password/index.ts";
+import { SettingsLogoutAction } from "../../../features/logout/index.ts";
 import { PasskeyBlock, PasskeySettingsToggle } from "../../../features/passkey/index.ts";
 import { ActionButton, HINT_STYLE, PANEL_STYLE, TITLE_STYLE } from "../../../shared/ui/index.ts";
 import { AdminUsersBlock } from "./admin-block.tsx";
@@ -149,7 +151,9 @@ function AccountSectionContent({ t }: { t: AccountTranslate }) {
           {showsPasskeyBlock(status) ? <PasskeySettingsToggle t={t} /> : null}
         </section>
       ) : null}
-      {/* 页脚恒在最后一块之后：版本对所有人（报障先问版本），星标只对运营者（见 section-footer.tsx）。 */}
+      {/* 登出是页面最后一个操作块，排在页脚之前：页脚恒在最后一块之后（版本对所有人，
+          报障先问版本；星标只对运营者，见 section-footer.tsx）。 */}
+      <SettingsLogoutAction t={t} />
       <AccountSectionFooter
         t={t}
         version={status.version}
@@ -175,11 +179,18 @@ export interface SettingsAccountSectionProps {
  * 重设计（2026-11-16）的信息架构：**所有身份先看完全相同的「我的安全」自助区**
  * （账号上下文 + 改密 + 通行密钥），管理员只在后面追加一个「实例管理」区。
  * 不引入 tabs：管理员不是换一套页面，而是同一页面上多一段。
+ *
+ * 2026-12-13：页面最后一个操作块是登出 CTA（`SettingsLogoutAction`），排在版本页脚
+ * 之前。它是设置里唯一「全页最后一个位置」的插件入口：通用设置页已按分组渲染，
+ * 旧的 `settings.general.item` 追加行只会落进「常规」卡片。
  */
 export function SettingsAccountSection({ t }: SettingsAccountSectionProps) {
   // `t` 缺失的降级词典必须同时含 account 与 admin 两片（否则管理块会显示键名，grok 回顾 #1）。
+  // 登出键同属 `auth` 域，一并兜底（否则账户页底部的退出按钮会显示 `logout` 字面量）。
   const translate =
-    typeof t === "function" ? t : translateFrom({ ...ACCOUNT_DICT_EN, ...ADMIN_DICT_EN });
+    typeof t === "function"
+      ? t
+      : translateFrom({ ...LOGOUT_DICT_EN, ...ACCOUNT_DICT_EN, ...ADMIN_DICT_EN });
   return (
     <SectionErrorBoundary fallback={translate(ACCOUNT_KEYS.loadFailed)}>
       <AccountSectionContent t={translate} />

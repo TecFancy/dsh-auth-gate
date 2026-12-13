@@ -124,7 +124,7 @@ export interface AdminRouteSet {
 export interface PasswordEndpointsDeps extends PasswordLoginDeps {
   /** 注册路由（index.ts 传入包装后的 server.register；被守卫包装但被 gate 白名单放行）。 */
   register: RouteRegister;
-  /** 「退出登录」按钮在通用设置页的槽位 order（经 /auth/status 透传 client）。 */
+  /** @deprecated `logoutOrder` 已退役（退出按钮在「账号安全」页底部）；仅为旧 client 回显。 */
   logoutOrder: number;
   /** 实例认证模式：password 模式恒为 `password`，透传 `/auth/status` 供客户端判断页脚受众。 */
   mode?: AuthMode | undefined;

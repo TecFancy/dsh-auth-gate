@@ -78,9 +78,9 @@ export interface AuthConfig extends TelemetryFields, PasskeyFields {
    */
   totp: "off" | "optional" | "required";
   /**
-   * 「退出登录」按钮在设置 → 通用设置 页的槽位 order（升序渲染，越大越靠底部）。
-   * 默认 1000 已大于 dsh 自带条目（-25~20）与绝大多数第三方插件；如确有插件
-   * 注册更大的 order，可在此显式调大。经 `/auth/status` 透传给 client 半边。
+   * @deprecated 退出按钮已移到设置 →「账号安全」页底部（2026-12-13），不再是通用设置页的
+   * 槽位行，该值不再影响位置。字段仍被接受并经 `/auth/status` 回显，只为两件事：既有
+   * 配置文件里的这个键继续有效，以及缓存里的旧 client bundle 仍能读到它。新部署无需设置。
    */
   logoutOrder: number;
 }

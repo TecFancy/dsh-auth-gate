@@ -255,7 +255,8 @@ describe("SettingsAccountSection submit", () => {
     expect(body).toBeInstanceOf(URLSearchParams);
     expect(body.toString()).toBe("current=old+pass&password=NewPassw0rd&code=123456");
     expect(init.signal).toBeInstanceOf(AbortSignal);
-    expect(container.querySelector("form")).toBeNull();
+    // 改密表单已收成成功态；页面底部仍留着登出表单（页面最后一个操作块），所以按输入框断言。
+    expect(container.querySelector('input[name="password"]')).toBeNull();
     expect(container.textContent).toContain("密码已改，请重新登录");
     expect(container.textContent).toContain("当前设备也已登出");
     expect(container.querySelector("button")?.textContent).toBe("重新登录");

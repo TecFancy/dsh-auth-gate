@@ -1,15 +1,17 @@
-import { ACCOUNT_DICT_EN, ACCOUNT_DICT_ZH, ACCOUNT_KEYS } from "./shared/i18n/index.ts";
+import {
+  ACCOUNT_DICT_EN,
+  ACCOUNT_DICT_ZH,
+  ACCOUNT_KEYS,
+  LOGOUT_DICT_EN,
+  LOGOUT_DICT_ZH,
+} from "./shared/i18n/index.ts";
 import { installAccountNavIcon } from "./features/nav-icon/index.ts";
 import { SettingsAccountSection } from "./widgets/account-section/index.ts";
 import { ADMIN_DICT_EN, ADMIN_DICT_ZH } from "./features/admin-users/index.ts";
-import { requestAccountStatus } from "./entities/account/index.ts";
 import type { AuthContext } from "./shared/api/index.ts";
-import { SettingsLogoutAction } from "./features/logout/index.ts";
 
 /** 本插件文案的词典命名域（locale 服务按 (ns, locale) 分开注册）。 */
 const AUTH_NS = "auth";
-/** 命名词典里登出键。 */
-const LOGOUT_KEY = "logout";
 
 /** 「账号安全」设置页（自助改密）的 section id。 */
 const ACCOUNT_SECTION_ID = "dsh-auth-gate-account";
@@ -26,31 +28,22 @@ const ACCOUNT_SECTION_ID = "dsh-auth-gate-account";
 const ACCOUNT_SECTION_ORDER = 900;
 
 /**
- * 默认槽位 order：注册时先用它（与 host 端 Config 默认一致），随后 `/auth/status`
- * 探针读到 host 配置的 `logoutOrder` 时按配置重注册。1000 已大于 dsh 自带条目
- * （agent-preset -25 / permission -20 / language 0 / appearance 10 / composer-enter 20），
- * 除非第三方插件注册更大的 order，按钮始终留在通用设置页最底部。
- */
-const DEFAULT_LOGOUT_ORDER = 1000;
-
-/**
- * dsh-auth-gate client 半边：认证后在**设置面板**（设置 → 通用设置 页底部）挂一
- * 个醒目的「退出登录 / Sign out」按钮：`settings.general.item`（root 作用域、
- * 可追加列表槽，由 ui-settings-general 的 General 页堆叠渲染，按 order 升序）。
+ * dsh-auth-gate client 半边：注册**一个**设置入口，即「账号安全」页
+ * （`settings.section`，id dsh-auth-gate-account，order 900）。页内自上而下是自助改密、
+ * 通行密钥、管理员管理块，**最后一个操作块**是登出 CTA（`SettingsLogoutAction`），排在
+ * 版本页脚之前。文案挂进 dsh 现有的 locale 机制（与「设置」里的语言切换同一套）：注册
+ * `auth` 词典（zh/en，logout + account + admin），再以 `locale: "auth"` 给分区条目注入
+ * `t` seat，按钮文字随界面语言在「退出登录」/ "Sign out" 间实时切换。
  *
- * 顺序可配置：先以默认 order（1000）注册（探针失败/未开始前按钮也可见），再探
- * `/auth/status` 读取 host 配置的 `logoutOrder`，与默认不同则按配置值重注册
- * （同 id 注册 = 槽位替换，先注册新条目再释放旧条目，避免中间态空白）。
+ * 登出 CTA 不再注册到 `settings.general.item`。**根因（2026-12-13）**：DSH 0.3 起「通用设置」
+ * 页按 `settings.general.group` 分组渲染卡片，legacy 的 `settings.general.item` 只属于
+ * 第一个「常规」分组；order 再大也只能在该卡片内垫底，按钮因此夹在「会话偏好」等分组
+ * 之前（不再是页面底部）。挪进插件自己的、导航里最后一个分区页后，位置不再受宿主分组或
+ * 第三方插件 order 影响；`logoutOrder` 配置因此退役（host 仍接受并回显，见 `src/index.ts`）。
  *
  * 换槽对比：不再往会话页 `conversation.session.header.utilities`、新会话页
- * `shell.overlay` 注册（右上角两处入口已移除），也不占侧边栏 footer 脚区。
- * 文案挂进 dsh 现有的 locale 机制（与「设置」里的语言切换同一套）：注册 `auth`
- * 词典（zh/en），再以 `locale: "auth"` 给注册条目注入 `t` seat，按钮文字随界面
- * 语言在「退出登录」/ "Sign out" 间实时切换。不改任何服务端端点/会话语义。
- *
- * 同一次 apply 还注册「账号安全」设置页（`settings.section`，id
- * dsh-auth-gate-account，order 900）：内容为自助改密表单（见 account-section.tsx），
- * 文案复用同一个 `auth` 词典的 account 键。登出按钮的注册逻辑与 order 语义不变。
+ * `shell.overlay` 注册（右上角两处入口已移除），也不占侧边栏 footer 脚区；同样不再占用
+ * 宿主的通用设置行。不改任何服务端端点/会话语义。
  *
  * 导航行图标（D24.1）：宿主 `settings.section` 没有 `icon` 选项（只有 id/order/label），
  * 第三方段的图标恒为宿主默认齿轮；插件侧没有官方挂载点，所以 `account-nav-icon.ts` 只对
@@ -60,16 +53,16 @@ export const inject = ["slots", "locale"];
 
 export function apply(ctx: AuthContext): void {
   // 词典注册（zh/en 双语，挂 fiber 卸载级联）：登出 CTA + 账户页 + 管理块共用 auth
-  // 命名域。admin 键（`admin.*`）与 account 键（`account.*`）、`logout` 不重名，可安全合并。
+  // 命名域。logout / account.* / admin.* 三片键不重名，可安全合并。
   ctx.effect(
     () => [
       ctx.locale.register(AUTH_NS, "zh", {
-        [LOGOUT_KEY]: "退出登录",
+        ...LOGOUT_DICT_ZH,
         ...ACCOUNT_DICT_ZH,
         ...ADMIN_DICT_ZH,
       }),
       ctx.locale.register(AUTH_NS, "en", {
-        [LOGOUT_KEY]: "Sign out",
+        ...LOGOUT_DICT_EN,
         ...ACCOUNT_DICT_EN,
         ...ADMIN_DICT_EN,
       }),
@@ -80,41 +73,8 @@ export function apply(ctx: AuthContext): void {
   // 绑定 translate：读取活动语言（thunk 每次投影重读，跟随语言切换）。
   const t = ctx.locale.bind(AUTH_NS);
 
-  ctx.slots.inject("settings.general.item", () => {
-    const mount = (order: number): (() => void) =>
-      ctx.slots.register(
-        {
-          name: "settings.general.item",
-          id: "dsh-auth-gate-logout",
-          locale: AUTH_NS,
-          order,
-          label: () => t(LOGOUT_KEY),
-        },
-        SettingsLogoutAction,
-      );
-    let dispose: (() => void) | undefined = mount(DEFAULT_LOGOUT_ORDER);
-    // 与账户区、登出按钮共用同一个 /auth/status 探针：读 host 的 `logoutOrder` 配置，
-    // 与默认不同则按配置值重注册。探针失败/卸载/返回非整数时保持默认，绝不吞掉注册。
-    // 卸载即 abort 并置 disposed：迟到的响应不能在这里再 mount 一个没人释放的条目（C2）。
-    const probe = new AbortController();
-    let disposed = false;
-    void requestAccountStatus(probe.signal).then((result) => {
-      if (disposed || result.kind !== "ok") return;
-      const order = result.status.logoutOrder;
-      if (order === undefined || order === DEFAULT_LOGOUT_ORDER) return;
-      const previous = dispose;
-      dispose = mount(order);
-      previous?.();
-    });
-    return () => {
-      disposed = true;
-      probe.abort();
-      dispose?.();
-    };
-  });
-
   // 「账号安全」设置页：注册 `settings.section`（root 作用域、可追加列表槽，导航按
-  // order 升序）。内容是自助改密表单，未登录由组件自查 `/auth/status` 后隐藏。
+  // order 升序）。内容是自助改密表单 + 登出 CTA；未登录由组件自查 `/auth/status` 后隐藏。
   ctx.slots.inject("settings.section", () =>
     ctx.slots.register(
       {

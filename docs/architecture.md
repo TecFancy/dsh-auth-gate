@@ -91,7 +91,7 @@ src/
     │   │                         # lib/ copy and failure mapping; ui/ form
     │   ├── passkey/              # api/ status, list and mutations; model/ form, actions and copy;
     │   │                         # ui/ add form, credential table and settings toggle
-    │   ├── logout/               # ui/ logout settings action
+    │   ├── logout/               # ui/ sign-out CTA mounted at the account page bottom
     │   └── nav-icon/             # ui/ settings-nav icon shim (DOM)
     └── widgets/
         └── account-section/      # ui/ the "Account security" section; composes password change,
