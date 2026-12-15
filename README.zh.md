@@ -575,7 +575,7 @@ systemd 示例：`deploy/systemd/dsh-auth-proxy.service.example`。
 ## 开发
 
 本仓库遵循 [dsh-plugin-framework](https://github.com/TecFancy/dsh-plugin-framework) 的工程约定：
-跨 slice 只通过 barrel 引用（Feature-Sliced Design 分层，由 Steiger 检查），以 `npm run verify` 作为门禁链，并保留决策记录。`verify`
+跨 slice 只通过 barrel 引用（Feature-Sliced Design 分层，由 Steiger 检查），以 `pnpm run verify` 作为门禁链，并保留决策记录。`verify`
 依次运行 format / lint / no-emdash / slice / fsd / lock / notes / docs / readme-parity / type-check /
 覆盖率（全局 80% 外加按路径的安全下限）/ build / bundle / 宿主契约；测试、构建和发版流程见 `docs/conventions_zh.md`。
 

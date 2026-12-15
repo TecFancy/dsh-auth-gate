@@ -54,13 +54,13 @@ style / refactor / perf / test / build / ci / chore / revert`.
 
 ## Verifying a change
 
-1. **`npm run verify`** - the gate runner over every registered gate plus the
+1. **`pnpm run verify`** - the gate runner over every registered gate plus the
    gate self-tests. Must pass before committing.
-2. **`src/` edits require rebuilding `lib/`** (`npm run build`) and committing
+2. **`src/` edits require rebuilding `lib/`** (`pnpm run build`) and committing
    the artifact in the same change. CI fails on drift.
-3. **Dependency changes** - always
-   `npm install --registry=https://registry.npmjs.org/`; `npm run lock:check`
-   fails on any non-public host in the lockfile.
+3. **Dependency changes** - pnpm 11.22.0 (`packageManager`); always
+   `pnpm install --registry=https://registry.npmjs.org/`; `pnpm run lock:check`
+   fails on any non-public host or non-registry source in `pnpm-lock.yaml`.
 4. Throwaway scripts and fixtures go to a temp dir, not into the repo.
 
 ## Code quality
@@ -92,7 +92,7 @@ in `docs/architecture.md`.
 ## Agent skills
 
 `.agents/skills/` is the single source of truth; `.claude/skills/` is a
-generated, gitignored mirror (`npm run skills:sync`, also run by `npm install`).
+generated, gitignored mirror (`pnpm run skills:sync`, also run by a package install).
 `dsh-auth-code-review` (review checklist), `dsh-auth-pre-push` (smallest
 evidence before a push), `dsh-auth-doc-sync` (which docs a change owes),
 `dsh-auth-gate-config` (shipped config reference, user-invoked only).

@@ -278,7 +278,7 @@ covers the isolation boundary.
 | Session revocation | `src/host/entities/session/`, `src/host/features/password/model/` |
 | Signed challenge cookie | `src/host/features/password/model/challenge-cookie.ts` |
 | scrypt | `src/host/features/password/lib/password.ts` |
-| Example domain | `npm run lint:no-emdash` is unrelated; the rule is review-enforced plus `docs:check` |
+| Example domain | `pnpm run lint:no-emdash` is unrelated; the rule is review-enforced plus `docs:check` |
 | Build parity | `.github/workflows/ci.yml` |
 
 The real-entry-path coverage evidence for a given release lives under

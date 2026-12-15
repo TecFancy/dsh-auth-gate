@@ -22,9 +22,9 @@ jobs:
   # Static/hygiene gates: fast, no build needed. Parallel purpose per job
   # (M3): failures surface in the owning job instead of a monolithic run.
   #
-  # The gate list is not written here. `npm run gates:check` derives it from
+  # The gate list is not written here. `pnpm run gates:check` derives it from
   # scripts/lib/gate-registry.mjs, and the runner refuses to start when that
-  # list disagrees with the npm scripts, this workflow or the hook. Adding a
+  # list disagrees with the package scripts, this workflow or the hook. Adding a
   # gate means registering it there, not editing this file.
   hygiene:
     name: hygiene (${{ matrix.os }})
@@ -40,18 +40,23 @@ jobs:
           # The archive seal compares against the pull request's base, so the
           # base commit has to be in the clone.
           fetch-depth: 0
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+        with:
+          version: 11.22.0
+          run_install: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-          cache: npm
-      - run: npm ci
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile --registry=https://registry.npmjs.org/
       - name: Script gates
         # Every gate registered in scripts/lib/gate-registry.mjs: the skills
         # mirror and front matter, links, em dashes, docs reachability, doc
         # budgets, the note tree, note links, the archive seal, bilingual
         # pairs, Chinese prose, slice boundaries, the lockfile registry, README
         # parity and the screenshot list. The skills mirror check needs the
-        # `prepare` step of `npm ci`, which creates the gitignored mirror.
+        # `prepare` step of `pnpm install`, which creates the gitignored mirror.
         #
         # The archive seal also compares with a trusted baseline: a pull
         # request uses its base, a push the previous tip. A new branch has no
@@ -63,21 +68,21 @@ jobs:
         shell: bash
         run: |
           if [ -z "$BASE_SHA" ] || [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ]; then
-            npm run gates:check
+            pnpm run gates:check
           else
-            npm run gates:check -- --base "$BASE_SHA"
+            pnpm run gates:check --base "$BASE_SHA"
           fi
       - name: Format
-        run: npm run format:check
+        run: pnpm run format:check
       - name: Lint
-        run: npm run lint
+        run: pnpm run lint
       - name: FSD architecture lint
-        run: npm run lint:fsd
+        run: pnpm run lint:fsd
       - name: Gate self-tests
         # Pins the negative cases for the gates: those rules exist to reject
         # things, so a change that stops rejecting them must fail here rather
         # than in review.
-        run: npm run gates:self-test
+        run: pnpm run gates:self-test
 
   quality:
     name: quality (${{ matrix.os }})
@@ -89,13 +94,18 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+        with:
+          version: 11.22.0
+          run_install: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run type-check
-      - run: npm run test:coverage
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile --registry=https://registry.npmjs.org/
+      - run: pnpm run type-check
+      - run: pnpm run test:coverage
 
   build:
     name: build (${{ matrix.os }})
@@ -107,14 +117,19 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+        with:
+          version: 11.22.0
+          run_install: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-      - run: npm run bundle:check
-      - run: npm run host:check
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile --registry=https://registry.npmjs.org/
+      - run: pnpm run build
+      - run: pnpm run bundle:check
+      - run: pnpm run host:check
       - name: Verify committed lib/ matches a fresh build
         # `git diff` compares against the index, so a build output the author
         # never `git add`ed is invisible to it. `git status --porcelain` also
@@ -132,10 +147,10 @@ jobs:
             printf '%s\n' "$dirty"
             exit 1
           fi
-      # dsh installs this package into a profile with `npm install` (devDeps
-      # omitted) - the guarded `prepare` script must not fail in that
-      # environment (husky is a devDependency and is absent there). Simulate
-      # the consumer flow on a fresh clone.
+      # Consumers may install this package with npm or pnpm (dsh profiles use
+      # pnpm; older installs use npm), always with devDeps omitted. The guarded
+      # `prepare` script must not fail in either environment (husky is a
+      # devDependency and is absent there). Simulate both flows on fresh clones.
       - name: Verify consumer install (npm install --omit=dev in a fresh clone)
         shell: bash
         run: |
@@ -144,3 +159,11 @@ jobs:
           git clone --quiet "$GITHUB_WORKSPACE" "$tmp"
           cd "$tmp"
           npm install --omit=dev
+      - name: Verify pnpm consumer install (pnpm install --omit=dev in a fresh clone)
+        shell: bash
+        run: |
+          tmp="$RUNNER_TEMP/pnpm-consumer-install-test"
+          rm -rf "$tmp"
+          git clone --quiet "$GITHUB_WORKSPACE" "$tmp"
+          cd "$tmp"
+          pnpm install --prod --frozen-lockfile --registry=https://registry.npmjs.org/

@@ -3,14 +3,14 @@
 > **Single source of truth.** Edit files under `.agents/skills/` only.
 > `.claude/skills/` is auto-generated (and gitignored) by
 > `scripts/sync-skills.mjs` and consumed by Claude Code.
-> After editing, run `npm run skills:sync`. `npm run skills:frontmatter` checks
+> After editing, run `pnpm run skills:sync`. `pnpm run skills:frontmatter` checks
 > the part a consumer actually parses (the front matter block) and is unaffected
-> by the mirror; run it too before pushing a skill change. `npm run skills:check`
+> by the mirror; run it too before pushing a skill change. `pnpm run skills:check`
 > asserts the one invariant a gitignored tree can carry: the mirror on disk is
 > what a sync of the committed sources produces, applied twice to catch a
 > generator whose second run differs. It reconciles before it reports, so a clean
-> clone and a hand-edited mirror both pass with a note. Cold clone? `npm install`
-> (the `prepare` hook) or `npm run skills:sync` regenerates the Claude mirror.
+> clone and a hand-edited mirror both pass with a note. Cold clone? `pnpm install`
+> (the `prepare` hook) or `pnpm run skills:sync` regenerates the Claude mirror.
 
 ## Skills in this repository
 
@@ -49,7 +49,7 @@ a skill is silent: it gets loaded, believed, and applied without judgement.
    file; a space-hash starts a comment and silently truncates the value, which is
    worse because nothing fails.
 
-`npm run skills:frontmatter` enforces the mechanical half: the block is YAML for
+`pnpm run skills:frontmatter` enforces the mechanical half: the block is YAML for
 the shapes skills use, `name` and `description` are present, `name` is
 lower-kebab-case and matches the skill's directory, the body after the front
 matter is not empty, every key is one the repository knows, and the provenance

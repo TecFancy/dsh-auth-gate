@@ -74,7 +74,7 @@ Ask:
   command, a changed release step)? Change `docs/conventions_zh.md` in the same
   change, since the pair must carry the same facts.
 - Did the source tree change? Then `docs/architecture.md` moves too, and
-  `npm run slice:check` has a whitelist to update.
+  `pnpm run slice:check` has a whitelist to update.
 
 ### 4. Note lifecycle
 
@@ -128,6 +128,6 @@ inbound links).
 `README.md`, `AGENTS.md` and `docs/conventions.md` face repository users with
 quick-reference commands and conventions. When a command or architectural
 convention changed, update them as well; they sit outside most `docs/` sweeps.
-After editing, run the gate for what you touched (`npm run docs:check`,
-`npm run notes:check`, `npm run notes:links`, `npm run bilingual:check`);
+After editing, run the gate for what you touched (`pnpm run docs:check`,
+`pnpm run notes:check`, `pnpm run notes:links`, `pnpm run bilingual:check`);
 `dsh-auth-pre-push` says which subset is enough.

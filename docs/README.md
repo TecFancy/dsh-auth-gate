@@ -45,7 +45,7 @@ by the code, the tests, `architecture.md`, `security.md` and `deployed/`.
 
 ## Documentation rules
 
-Enforced by `npm run docs:check`:
+Enforced by `pnpm run docs:check`:
 
 1. **Reachability**: every current document must be reachable from `AGENTS.md`
    or this page by following relative links. An orphan document fails.
