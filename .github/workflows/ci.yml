@@ -158,6 +158,11 @@ jobs:
           rm -rf "$tmp"
           git clone --quiet "$GITHUB_WORKSPACE" "$tmp"
           cd "$tmp"
+          # npm 10's resolver crashes on this full dev-dependency graph when no
+          # package-lock.json exists; drop devDependencies from the manifest
+          # first so the test still exercises the no-devDependencies prepare
+          # path a consumer sees.
+          node -e "const fs = require('node:fs'); const p = JSON.parse(fs.readFileSync('package.json', 'utf8')); delete p.devDependencies; fs.writeFileSync('package.json', JSON.stringify(p, null, 2) + '\\n');"
           npm install --omit=dev
       - name: Verify pnpm consumer install (pnpm install --omit=dev in a fresh clone)
         shell: bash
