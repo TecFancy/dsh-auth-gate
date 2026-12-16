@@ -247,7 +247,17 @@ Consequences for this gateway:
 - Route-level `auth` declarations the plugin registers on `/auth/*` are
   `anonymous` on purpose: the login, wizard and password pages must be reachable
   without a host session, and the plugin's own gate still decides every one of
-  them.
+  them, even with `respectAnonymousRoutes` on.
+- **Third-party `auth: "anonymous"` routes are re-gated unless you opt in.** The
+  host admits such routes before dispatch, but the gate still wraps them and
+  answers with its own `401` / login redirect when there is no plugin session -
+  so the host's `/connect` exchange and plugin endpoints that verify their own
+  credential (for example a Bearer-authenticated A2A route) are blocked for
+  callers without a browser session. Set `respectAnonymousRoutes: true` to hand
+  exact, prefix and upgrade routes that declare the literal `anonymous` back to
+  their owner; the fallback seat, function-form `auth` rules and this plugin's
+  `/auth/*` routes stay gated, and the switch trusts every matching declaration.
+  The default stays `false` to preserve "everything needs a login".
 - **The host's own Host/Origin fence now runs in front of every route, the login
   page included.** It accepts the authorities listed in the host's
   `trustedHosts` (`--trusted-host` for `dsh web`), and a reverse proxy that

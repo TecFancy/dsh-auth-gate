@@ -98,18 +98,41 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           ref: ${{ needs.resolve.outputs.sha }}
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+        with:
+          version: 11.22.0
+          run_install: false
       # Node 22, the version CI tests and the committed lib/ is verified
       # against. Publishing itself needs Node 24 (npm >= 11.5.1 for Trusted
       # Publishing), which is why the publish job pins that separately.
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-          cache: npm
-      - run: npm ci
+      # A manual workflow_dispatch can point at an old tag that predates the
+      # pnpm migration and still has package-lock.json; install with whichever
+      # lockfile that tag carries instead of forcing pnpm on it.
+      - name: Install dependencies
+        shell: bash
+        run: |
+          if [ -f pnpm-lock.yaml ]; then
+            pnpm install --frozen-lockfile --registry=https://registry.npmjs.org/
+          elif [ -f package-lock.json ]; then
+            npm ci
+          else
+            echo "::error::no lockfile found in the checked-out release ref" >&2
+            exit 1
+          fi
       # Every registered gate plus the gate self-tests, derived from
       # scripts/lib/gate-registry.mjs (the same set CI runs).
-      - run: npm run verify
-      # `npm run verify` ends with a build; the committed lib/ must still equal
+      - name: Run full gates
+        shell: bash
+        run: |
+          if [ -f pnpm-lock.yaml ]; then
+            pnpm run verify
+          else
+            npm run verify
+          fi
+      # `verify` ends with a build; the committed lib/ must still equal
       # that fresh build, and no build output may be untracked.
       - name: Verify built lib/ matches the committed artifact
         shell: bash
@@ -141,6 +164,10 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           ref: ${{ needs.resolve.outputs.sha }}
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+        with:
+          version: 11.22.0
+          run_install: false
       # No `registry-url` here on purpose. It makes setup-node write
       # `//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}` into .npmrc; with
       # no token that expands to an empty string, npm reads it as "auth is
@@ -165,11 +192,28 @@ jobs:
           echo "publishing $got from $INPUTS_PUBLISH_REF"
         env:
           INPUTS_PUBLISH_REF: ${{ inputs.publish_ref }}
-      - run: npm ci
+      - name: Install dependencies
+        shell: bash
+        run: |
+          if [ -f pnpm-lock.yaml ]; then
+            pnpm install --frozen-lockfile --registry=https://registry.npmjs.org/
+          elif [ -f package-lock.json ]; then
+            npm ci
+          else
+            echo "::error::no lockfile found in the checked-out release ref" >&2
+            exit 1
+          fi
       # `prepack` rebuilds lib/ during `npm publish`. Build once here first so
       # the published tree is proven to be exactly the committed artifact:
       # a publish cannot be quietly replaced after the fact.
-      - run: npm run build
+      - name: Build
+        shell: bash
+        run: |
+          if [ -f pnpm-lock.yaml ]; then
+            pnpm run build
+          else
+            npm run build
+          fi
       - name: Verify built lib/ matches the committed artifact before publishing
         shell: bash
         run: |

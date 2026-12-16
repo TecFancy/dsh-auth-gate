@@ -2,18 +2,18 @@
  * The one list of this repository's script gates.
  *
  * Before this file, a gate was named in five places that had to agree: its own
- * npm script, the `verify` chain, the `gates:self-test` chain, the husky
+ * package script, the `verify` chain, the `gates:self-test` chain, the husky
  * pre-commit hook and `ci.yml`. Adding a gate meant editing all five by hand,
  * and nothing noticed when one was missed. `run-gates.mjs` now derives the
  * `verify`, pre-commit and self-test runs from this list, and refuses to run
- * when the list disagrees with the files on disk, the npm scripts, or the hook
+ * when the list disagrees with the files on disk, the package scripts, or the hook
  * and workflow that must call the runner.
  *
  * Entry fields:
  *   id             stable name shown in the runner's output.
  *   script         file under `scripts/`.
  *   args           arguments of a normal (checking) run.
- *   npm            the npm script that runs exactly `node scripts/<script> <args>`;
+ *   npm            the package.json script that runs exactly `node scripts/<script> <args>`;
  *                  omit it for a script that has none.
  *   scenes         which change-surface scenarios this gate belongs to:
  *                  `hygiene` (fast, no build), `types`, `tests`, `build`.
@@ -170,7 +170,7 @@ export const GATES = [
     npm: "lock:check",
     scenes: ["hygiene"],
     stages: ["verify"],
-    selfTest: false,
+    selfTest: true,
   },
   {
     id: "readme-parity",
@@ -283,16 +283,16 @@ export const GATES = [
  */
 export const WIRING = [
   { file: ".husky/pre-commit", contains: "node scripts/run-gates.mjs --stage pre-commit" },
-  { file: ".github/workflows/ci.yml", contains: "npm run gates:check" },
-  { file: ".github/workflows/ci.yml", contains: "npm run gates:self-test" },
+  { file: ".github/workflows/ci.yml", contains: "pnpm run gates:check" },
+  { file: ".github/workflows/ci.yml", contains: "pnpm run gates:self-test" },
 ];
 
-/** The npm scripts that expose the runner, and what `verify` must call. */
+/** The package scripts that expose the runner, and what `verify` must call. */
 export const RUNNER_NPM = {
   "gates:check": "node scripts/run-gates.mjs",
   "gates:self-test": "node scripts/run-gates.mjs --gate-self-tests",
 };
-export const VERIFY_MUST_CALL = ["npm run gates:check", "npm run gates:self-test"];
+export const VERIFY_MUST_CALL = ["pnpm run gates:check", "pnpm run gates:self-test"];
 
 /** The scenario names a change surface can select. */
 export const SCENES = ["hygiene", "types", "tests", "build"];

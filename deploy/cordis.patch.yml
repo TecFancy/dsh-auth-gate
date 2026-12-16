@@ -25,3 +25,4 @@
     # sessionTtl: 604800     # 秒，自创建起固定过期
     # cookieName: dsh_auth
     # logoutOrder: 1000      # 已废弃：退出按钮在「账号安全」页底部，此值不再生效（仅为旧 client 回显）
+    # respectAnonymousRoutes: false # 设为 true 时把显式声明 auth: "anonymous" 的命名 exact/prefix/upgrade 路由交给其所有者（如宿主 /connect、自行认证的 A2A 端点）；兜底、函数形 auth 规则与 /auth/* 仍由门处理

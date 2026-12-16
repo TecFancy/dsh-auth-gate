@@ -1,0 +1,6 @@
+# Bilingual-pair consistency record: the git blob hash of each side as
+# of the last confirmed-consistent state. Both languages carry equal
+# authority; after editing either side, bring the other along and re-record
+# with:  npm run bilingual:re-record -- .agents/notes/implemented/feature/2026-12-16-explicit-anonymous-route-delegation
+2026-12-16-explicit-anonymous-route-delegation.md: 75098b1b7910efdf3c09a9bd1b6832108b786ee9
+2026-12-16-explicit-anonymous-route-delegation.zh.md: eaa8721130c422a3a64b594c1b623c2225694614

@@ -104,6 +104,17 @@ export interface GuardLog {
 }
 
 /**
+ * `wrapServer` 的接线选项（默认值保持既有行为）。
+ *
+ * `respectAnonymousRoutes` 开启后，exact / prefix / upgrade 路由上**显式声明**的字面量
+ * `auth: "anonymous"` 由路由所有者自行认证：入口仍被包装（自检、回滚与代理边界不丢），
+ * 但请求不再进入插件的会话门。fallback、动态 auth 规则、`/auth` 命名空间始终照旧经过门。
+ */
+export interface GuardOptions {
+  readonly respectAnonymousRoutes?: boolean | undefined;
+}
+
+/**
  * 拒绝一个 HTTP 请求并把决策写进 node:http 响应。拒绝语义见 `denyReply`：
  * 302 跳转一律 no-store 且带 no-referrer，401/403 一律纯文本 no-store。
  */
@@ -139,6 +150,9 @@ const unwrappers = new WeakMap<WrappableServer, () => void>();
  * `fallbackAuth` 只在宿主有路由鉴权模型（0.2.3-alpha.2 起）时传入：它把宿主 fallback 的
  * `auth` 规则包一层，未完整认证时降级成 `anonymous`，让守卫按登录流程判定（见
  * {@link FallbackAuthAdapter}）。旧宿主没有 `auth` 字段，注册对象逐字不变。
+ *
+ * `options.respectAnonymousRoutes` 开启时把命名路由上显式的字面量 `anonymous` 声明交还
+ * 路由所有者（见 {@link GuardOptions}）；默认关闭。
  */
 export function wrapServer(
   server: WrappableServer,
@@ -147,6 +161,7 @@ export function wrapServer(
   onAdmit?: AdmitHook,
   rebridge?: AdmitRebridge,
   fallbackAuth?: FallbackAuthAdapter,
+  options: GuardOptions = {},
 ): () => void {
   // 幂等：第二次 wrap 不重新包装，返回第一次的 unwrap；但「谁拥有这次包装」必须可见：
   // 否则两个调用方都以为自己的 unwrap 会拆卸守卫，实际只有先来的那个负责。
@@ -163,7 +178,7 @@ export function wrapServer(
     registerUpgrade: server.registerUpgrade.bind(server),
     registerFallback: server.registerFallback.bind(server),
   };
-  const entries = makeEntryWrappers(gate, onAdmit, rebridge, fallbackAuth);
+  const entries = makeEntryWrappers(gate, onAdmit, rebridge, fallbackAuth, options);
 
   for (const [path, route] of server.exact) server.exact.set(path, entries.route(route, "exact"));
   for (const [path, route] of server.prefixes) server.prefixes.set(path, entries.route(route));

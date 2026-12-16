@@ -83,6 +83,13 @@ export interface AuthConfig extends TelemetryFields, PasskeyFields {
    * 配置文件里的这个键继续有效，以及缓存里的旧 client bundle 仍能读到它。新部署无需设置。
    */
   logoutOrder: number;
+  /**
+   * 尊重显式匿名路由（默认 `false`）：开启后，宿主路由表里显式声明字面量
+   * `auth: "anonymous"` 的 exact / prefix / upgrade 路由由路由所有者自行认证，不再经过
+   * 插件的会话门。fallback、动态 `auth` 函数与 `/auth` 命名空间始终照旧由插件门判定；
+   * 开启即信任这些路由的声明，未声明或声明错误的端点不会被豁免。
+   */
+  respectAnonymousRoutes: boolean;
 }
 
 // 不加 `z<AuthConfig>` 断言：`.volatile()` 把字段的输出类型包成盒子，断言形式不再成立。
@@ -106,6 +113,7 @@ export const Config = z.object({
   revokeSweepMs: z.natural().default(5000),
   totp: z.union([z.const("off"), z.const("optional"), z.const("required")]).default("off"),
   logoutOrder: z.natural().max(10000).default(1000),
+  respectAnonymousRoutes: z.boolean().default(false),
   ...passkeyConfigFields,
   ...telemetryConfigFields,
 });
@@ -289,6 +297,7 @@ export function apply(ctx: Context, config: AuthConfig): void {
     wireTelemetry(ctx, config),
     makeRebridge(ctx, config, log),
     fallbackAuth,
+    { respectAnonymousRoutes: config.respectAnonymousRoutes },
   );
   ctx.effect(() => unwrap, "dsh-auth-gate: guard unwrap");
 

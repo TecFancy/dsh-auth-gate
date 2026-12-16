@@ -11,8 +11,8 @@ files to read first).
 (commands, hooks, gates, code style, commit messages, CI, releases).
 
 Skills are authored under `.agents/skills/`. Claude Code reads them from
-`.claude/skills/`, a generated and gitignored mirror: run `npm run skills:sync`
-(also run by `npm install`) after a fresh clone or a skill edit.
+`.claude/skills/`, a generated and gitignored mirror: run `pnpm run skills:sync`
+(also run by a package install) after a fresh clone or a skill edit.
 
 Do not add conventions here; they belong in `docs/conventions.md` (or an Agent
 Note in `.agents/notes/` for decisions). See `docs/architecture.md` for the

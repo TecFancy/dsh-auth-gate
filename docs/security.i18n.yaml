@@ -2,5 +2,5 @@
 # of the last confirmed-consistent state. Both languages carry equal
 # authority; after editing either side, bring the other along and re-record
 # with:  npm run bilingual:re-record -- docs/security
-security.md: 1f848b174872bae393e8c580037f273291e700b2
-security_zh.md: 8429d0856466c7386b919f7adcdbf33eecf19f02
+security.md: a45546c6bd5fe2864c22e44a60afb834c3f0cabc
+security_zh.md: c69a53f85da64ec6470964b59723926717538421

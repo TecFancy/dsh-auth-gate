@@ -42,11 +42,12 @@ src/
 ├── *.test.ts              # root tests: entry points, CLI, manifest checks (host-corridor, manifest-*)
 ├── protocol/              # cross-half contract: /auth paths, login URL builders (index.ts) and
 │                          # request/response/error payload types (payloads.ts); imports nothing
-├── host/                  # host half: three FSD layers, analysed by Steiger (`npm run lint:fsd`)
+├── host/                  # host half: three FSD layers, analysed by Steiger (`pnpm run lint:fsd`)
 │   ├── shared/            #   layer without slices: segments only, each with its own index.ts
 │   │   ├── guard/         #     Gate vocabulary, webServer wrapping and deny pipeline, cross-site bounce,
 │   │   │                  #     post-admit rebridge, caller-admitted resource reads, startup self-check,
-│   │   │                  #     host route-auth rule mirror (`host-auth.ts`) and entry wrappers (`wrap-routes.ts`)
+│   │   │                  #     host route-auth rule mirror (`host-auth.ts`), entry wrappers (`wrap-routes.ts`)
+│   │   │                  #     and explicit anonymous-route delegation (`respectAnonymousRoutes`)
 │   │   ├── http/          #     cookie / form body (+ typed `formField`) / Origin / Host / client IP / `next` /
 │   │   │                  #     login redirect / `Permissions-Policy`, plus the session-independent authCatchAll,
 │   │   │                  #     queryOf, methodNotAllowed and the launch-token bootstrap shape probe
@@ -108,9 +109,9 @@ test/               # test code outside src (not compiled into lib, not in cover
 lib/                # build output (host under lib/host/) - COMMITTED (see below), never hand-edited
 ```
 
-Layering is enforced by two gates. `npm run lint:fsd` runs Steiger once per half, over `src/host` and over `src/client` (layer
+Layering is enforced by two gates. `pnpm run lint:fsd` runs Steiger once per half, over `src/host` and over `src/client` (layer
 order, same-layer isolation, public API through `index.ts`, `@x` cross-imports, naming).
-`npm run slice:check` keeps only what Steiger cannot see: the client and host halves never
+`pnpm run slice:check` keeps only what Steiger cannot see: the client and host halves never
 import each other, root files enter `src/host` only through a slice or segment `index.ts`,
 `src/protocol/` imports nothing outside itself and is entered only through its `index.ts` by
 the two bridges (`src/host/shared/protocol/index.ts`, `src/client/shared/api/protocol.ts`),

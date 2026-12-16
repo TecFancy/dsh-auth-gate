@@ -8,7 +8,7 @@ origin: local
 
 Run the narrowest relevant evidence once before a push. The hooks are intentionally narrow:
 `pre-commit` runs lint-staged and then the fast whole-tree gate set from
-`scripts/lib/gate-registry.mjs`; `pre-push` runs `npm run gates -- --base @{u}`, which derives
+`scripts/lib/gate-registry.mjs`; `pre-push` runs `pnpm run gates --base @{u}`, which derives
 the scenario set from the outgoing diff. Never manually repeat a check a hook already runs.
 
 ## Inspect the outgoing change
@@ -24,21 +24,21 @@ only checks invalidated by it.
 
 ## Select relevant evidence
 
-- **Guard/gate/session-store behavior:** `npm run test -- src/host/<layer>/<slice>/<segment>/<module>.test.ts`, or a focused
+- **Guard/gate/session-store behavior:** `pnpm run test src/host/<layer>/<slice>/<segment>/<module>.test.ts`, or a focused
   test name via `-t`.
 - **Coverage for the affected source:**
-  `npm run test -- <path>/<module>.test.ts --coverage --coverage.include='<path>/<module>.ts'`.
+  `pnpm run test <path>/<module>.test.ts --coverage --coverage.include='<path>/<module>.ts'`.
   Never lower thresholds or narrow the include to hide an uncovered affected file.
 - **Mount-point behavior:** both integration files (`test/integration/integration.guard.test.ts`,
   `test/integration/integration.session.test.ts`) - the regression net for the non-contractual seam
   (plan §7).
-- **Dependencies or lockfile:** `npm run lock:check`; the install must have used
+- **Dependencies or lockfile:** `pnpm run lock:check`; the install must have used
   `--registry=https://registry.npmjs.org/`.
-- **`src/` edits:** rebuild `lib/` (`npm run build`) and stage it in the same change; CI fails
+- **`src/` edits:** rebuild `lib/` (`pnpm run build`) and stage it in the same change; CI fails
   on drift.
-- **Docs-only changes:** `npm run format:check && npm run lint` is enough; skip coverage.
+- **Docs-only changes:** `pnpm run format:check && pnpm run lint` is enough; skip coverage.
 
-Do not run `npm run type-check` right before a push merely to duplicate the pre-push hook.
+Do not run `pnpm run type-check` right before a push merely to duplicate the pre-push hook.
 
 ## Protect history-rewriting pushes
 

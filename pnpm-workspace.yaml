@@ -1,0 +1,7 @@
+# Single-package repository: this file holds pnpm 11 settings (the build
+# allowlist moved out of package.json in pnpm 11).
+lockfileIncludeTarballUrl: true
+strictDepBuilds: true
+allowBuilds:
+  fsevents: true
+  unrs-resolver: true

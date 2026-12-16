@@ -19,6 +19,10 @@ When credentials cannot be confirmed, the answer is **deny**, never allow.
 - The guard stays mounted regardless of whether the services it needs are ready.
 - Failures are loud in the logs and silent in the response: the caller learns
   nothing about why.
+- The gate's scope is the routes it owns. The opt-in `respectAnonymousRoutes`
+  switch delegates named routes that explicitly declare literal
+  `auth: "anonymous"` to their route owner; that is a configured trust transfer,
+  never a fallback for missing credentials or an error.
 
 The asymmetry is the reason. A false lock can be fixed by an operator; a false
 unlock cannot be recalled.
@@ -49,6 +53,12 @@ that registers it applies later.
 The `/auth/*` paths are the one deliberate exception: the gate always allows
 them, because they are how a caller authenticates in the first place.
 
+With `respectAnonymousRoutes: true`, an exact, prefix or upgrade route that
+declares literal `auth: "anonymous"` is still wrapped and self-checked, but its
+wrapper skips the session gate and hands admission to the route owner. The
+fallback seat, function-form `auth` rules and `/auth/*` are never delegated.
+See [the anonymous route delegation note](../.agents/notes/implemented/feature/2026-12-16-explicit-anonymous-route-delegation.md).
+
 Rationale: [the wrap-seam note](../.agents/notes/implemented/architecture/2026-08-30-guard-wrap-seam.md).
 
 ## 4. Cross-site top-level navigation gets a same-origin bounce
@@ -67,7 +77,7 @@ cross-site link now reaches dsh with both cookies after one extra same-origin
 hop. The outer `dsh_auth` cookie already arrives on exactly these requests, and
 dsh's state-changing surface is not reachable through a top-level `GET`.
 Non-`GET` methods, iframes and subresource requests keep the full `Strict`
-behaviour.
+behaviour. A delegated route (§3) skips the bounce and answers as its owner.
 
 Rationale: [the bounce note](../.agents/notes/implemented/architecture/2026-10-13-cross-site-navigation-bounce.md).
 
@@ -159,6 +169,8 @@ present no further rebridge happens, so a rebridge that cannot succeed leaves
 dsh's `401` in place instead of looping. A `403` is not rebridged, and WebSocket
 upgrades are never rebridged.
 
+A delegated route (§3) never triggers the rebridge either.
+
 Rationale: [the rebridge note](../.agents/notes/implemented/bug-fix/2026-11-16-host-cookie-rebridge.md).
 
 ## 10. The TOTP challenge cookie is signed
@@ -214,7 +226,9 @@ Rationale: [the peer-read note](../.agents/notes/implemented/bug-fix/2026-11-19-
 
 From host `0.2.3-alpha.2` the web server decides a route's authentication
 **before** it dispatches, so the gate inside the wrapped handler runs after the
-host's decision. The plugin bridges the two models in one direction only:
+host's decision. By default the plugin bridges the two models in one direction
+only; the opt-in `respectAnonymousRoutes` switch (§3) adds the reverse direction
+for named literal `anonymous` routes:
 
 - It registers a `connection.authentication` provider that answers with an owner
   `Peer` only for a **complete** session (`full` kind, unrevoked, unexpired).
@@ -226,7 +240,9 @@ host's decision. The plugin bridges the two models in one direction only:
   passed through untouched, and a rule that throws is treated as `required`.
 - Neither the provider nor the adapter ever widens what the gate would allow: the
   provider is consulted only on host `required` routes, and every route still
-  passes through the wrapped gate afterwards.
+  passes through the wrapped gate afterwards. With `respectAnonymousRoutes: true`,
+  a named route that explicitly declares literal `anonymous` is delegated to its
+  owner instead; fallback, function-form rules and `/auth/*` stay with the gate.
 
 Two limits follow from that ordering and are deliberate, not oversights. First,
 only the **fallback** seat is downgraded. A `required` exact/prefix route or
@@ -235,7 +251,9 @@ omits `auth`) is answered by the host before the gate runs, so an unauthenticate
 browser navigation to it gets the host's `401` instead of the gate's `302`; a
 `deny` policy behaves the same way (`403`, no redirect). The gate's redirect
 behaviour therefore applies to the fallback seat and to every route the host
-marks `anonymous` - which is all of this plugin's own surface. Second, a host
+marks `anonymous` - this plugin's own surface by default, and any third-party
+route that declares it, unless `respectAnonymousRoutes` delegates that named
+route. Second, a host
 plugin that answers inside the `webserver/request` or `webserver/upgrade`
 waterfall (before or after admission) is outside both the guard and this
 invariant; that is the host's own composition, and this plugin registers no such
@@ -256,10 +274,15 @@ trade-off:
   that principal is the host's decision, not this plugin's.
 - **No rate-limit persistence.** A restart clears the buckets.
 - **No `revokeBySubject`.** Sessions are revoked per user, not per subject.
+- **Delegated anonymous routes are trusted declarations.** With
+  `respectAnonymousRoutes: true`, the plugin does not verify that a third-party
+  `auth: "anonymous"` handler authenticates its own caller; enabling the switch
+  trusts every such declaration.
 
 Rationale: [the M3 leftovers note](../.agents/notes/implemented/simplification/2026-08-30-totp-disposition-of-m3-leftovers.md)
 covers login CSRF, rate-limit persistence and `revokeBySubject`; [the no-isolation note](../.agents/notes/implemented/architecture/2026-11-15-no-user-isolation.md)
-covers the isolation boundary.
+covers the isolation boundary; [the anonymous route delegation note](../.agents/notes/implemented/feature/2026-12-16-explicit-anonymous-route-delegation.md)
+covers the delegation trust boundary.
 
 ## Where the enforcement lives
 
@@ -268,6 +291,7 @@ covers the isolation boundary.
 | Fail closed | `src/host/shared/guard/`, `src/host/features/token/model/`, `src/host/features/password/model/` |
 | Wrap, not fork | `src/host/shared/guard/guard.ts`, `self-check.ts` |
 | Every entry guarded | `src/host/shared/guard/guard.ts`, `test/integration.*.test.ts` |
+| Anonymous route delegation | `src/host/shared/guard/wrap-routes.ts`, `src/host/shared/guard/guard.ts` |
 | Caller-admitted peer reads | `src/host/shared/guard/resource.ts` |
 | Host route auth admits only complete sessions | `src/host-auth-wiring.ts`, `src/host/shared/guard/host-auth.ts` |
 | Cross-site bounce | `src/host/shared/guard/cross-site-bounce.ts` |
@@ -278,7 +302,7 @@ covers the isolation boundary.
 | Session revocation | `src/host/entities/session/`, `src/host/features/password/model/` |
 | Signed challenge cookie | `src/host/features/password/model/challenge-cookie.ts` |
 | scrypt | `src/host/features/password/lib/password.ts` |
-| Example domain | `npm run lint:no-emdash` is unrelated; the rule is review-enforced plus `docs:check` |
+| Example domain | `pnpm run lint:no-emdash` is unrelated; the rule is review-enforced plus `docs:check` |
 | Build parity | `.github/workflows/ci.yml` |
 
 The real-entry-path coverage evidence for a given release lives under

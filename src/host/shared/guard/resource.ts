@@ -1,4 +1,5 @@
 import type { AdmitHook, Gate, GuardKind, GuardRequest } from "./gate.js";
+import { isAuthPath } from "../protocol/index.js";
 import { crossSiteBounceResponse, isCrossSiteDocumentNavigation } from "./cross-site-bounce.js";
 import {
   badRequestReply,
@@ -53,6 +54,9 @@ export function toGuardRequest(request: Request): GuardRequest {
  * 没有任何请求头 → 进程内读，原样交回；有请求头 → 按浏览器请求走门（fail-closed：网络请求
  * 至少带 Host，带头的读绝不被误放行）。`onAdmit`（匿名统计）只数浏览器请求，进程内读不计数；
  * 代理标记、跨站弹回、重铸都只对浏览器请求有意义，一并跳过。
+ *
+ * `delegated` 表示路由显式声明 `auth: "anonymous"` 且已开启尊重选项：跳过会话门、`onAdmit`、
+ * 跨站弹回与重铸，只保留 URL 校验与代理禁行；`/auth` 命名空间永不委托。
  */
 export function guardResource(
   gate: () => Gate,
@@ -60,6 +64,7 @@ export function guardResource(
   resource: ResourceHandler,
   onAdmit?: AdmitHook,
   rebridgeHook?: AdmitRebridge,
+  delegated?: boolean,
 ): ResourceHandler {
   if (isGuarded(resource)) return resource;
   const guarded = (async (request: Request, peer?: unknown): Promise<Response> => {
@@ -74,6 +79,12 @@ export function guardResource(
       return resource(request, peer);
     }
     const req = toGuardRequest(request);
+    if (delegated === true && kind !== "fallback" && !isAuthPath(pathname)) {
+      if (isProxyDeniedRequest(req, pathname)) {
+        return guardReplyToResponse(forbiddenReply());
+      }
+      return resource(request, peer);
+    }
     const decision = await gate().decide(req, kind, pathname);
     if (decision === "allow") {
       onAdmit?.();

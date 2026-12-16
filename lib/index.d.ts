@@ -66,6 +66,13 @@ export interface AuthConfig extends TelemetryFields, PasskeyFields {
      * 配置文件里的这个键继续有效，以及缓存里的旧 client bundle 仍能读到它。新部署无需设置。
      */
     logoutOrder: number;
+    /**
+     * 尊重显式匿名路由（默认 `false`）：开启后，宿主路由表里显式声明字面量
+     * `auth: "anonymous"` 的 exact / prefix / upgrade 路由由路由所有者自行认证，不再经过
+     * 插件的会话门。fallback、动态 `auth` 函数与 `/auth` 命名空间始终照旧由插件门判定；
+     * 开启即信任这些路由的声明，未声明或声明错误的端点不会被豁免。
+     */
+    respectAnonymousRoutes: boolean;
 }
 export declare const Config: z<Schemastery.ObjectS<NoInfer<{
     installId: z<string, string, "volatile-defined">;
@@ -89,6 +96,7 @@ export declare const Config: z<Schemastery.ObjectS<NoInfer<{
     revokeSweepMs: z<number, number, "defined">;
     totp: z<"required" | "off" | "optional", "required" | "off" | "optional", "defined">;
     logoutOrder: z<number, number, "defined">;
+    respectAnonymousRoutes: z<boolean, boolean, "defined">;
 }>>, Schemastery.ObjectT<NoInfer<{
     installId: z<string, string, "volatile-defined">;
     telemetry: z<boolean, boolean, "defined">;
@@ -111,6 +119,7 @@ export declare const Config: z<Schemastery.ObjectS<NoInfer<{
     revokeSweepMs: z<number, number, "defined">;
     totp: z<"required" | "off" | "optional", "required" | "off" | "optional", "defined">;
     logoutOrder: z<number, number, "defined">;
+    respectAnonymousRoutes: z<boolean, boolean, "defined">;
 }>>, "plain">;
 /** 本插件提供的 auth 服务：门（可换流/测试注入）+ 会话层。 */
 export interface AuthService {

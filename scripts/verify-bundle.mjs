@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Verifies the tsdown client bundle produced by `npm run build`:
+ * Verifies the tsdown client bundle produced by `pnpm run build`:
  *
  * 1. lib/client.js exists and is a single file (no code splitting);
  * 2. it opens with the window.__ModuleLoader__.load banner and closes with the
@@ -35,7 +35,7 @@ function check(condition, message) {
   if (!condition) failures.push(message);
 }
 
-check(exists(bundlePath), `lib/client.js missing (run npm run build first)`);
+check(exists(bundlePath), `lib/client.js missing (run pnpm run build first)`);
 check(
   !exists(resolve(repoRoot, "lib", "style.css")),
   "lib/style.css must not ship: the single-file contract only loads client.js (CSS is inlined by the tsdown lightningcss plugins)",

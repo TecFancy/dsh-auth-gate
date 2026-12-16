@@ -1,9 +1,9 @@
 node_modules
 dist
 coverage
-package-lock.json
+pnpm-lock.yaml
 
-# Generated build output — built by `npm run build`, never hand-edit
+# Generated build output — built by `pnpm run build`, never hand-edit
 lib/
 
 # release-please generated changelog — its `*` bullets differ from Prettier's

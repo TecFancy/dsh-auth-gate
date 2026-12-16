@@ -45,6 +45,7 @@ export type {
 } from "./host-auth.js";
 export type {
   GuardLog,
+  GuardOptions,
   HttpHandler,
   UpgradeHandler,
   WrappableFallback,
