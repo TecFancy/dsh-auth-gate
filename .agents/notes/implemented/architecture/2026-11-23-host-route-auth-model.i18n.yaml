@@ -2,5 +2,5 @@
 # of the last confirmed-consistent state. Both languages carry equal
 # authority; after editing either side, bring the other along and re-record
 # with:  npm run bilingual:re-record -- .agents/notes/implemented/architecture/2026-11-23-host-route-auth-model
-2026-11-23-host-route-auth-model.md: 37388316af3893ced19ad56b1f72244adecd11a6
-2026-11-23-host-route-auth-model.zh.md: 8c4bd536268d7de0adf30a0e45fab9a2adb5583a
+2026-11-23-host-route-auth-model.md: 7a52e8a75d9aa6a00228bb1a82e311542105f5d3
+2026-11-23-host-route-auth-model.zh.md: 2e57c16ae9b8a492689028a67e9c67ca74c28567

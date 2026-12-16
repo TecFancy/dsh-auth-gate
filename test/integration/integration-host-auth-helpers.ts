@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect } from "vitest";
 import type { WrappableServer } from "../../src/host/shared/guard/index.js";
-import { apply, Config, inject, name } from "../../src/index.js";
+import { apply, Config, inject, name, type AuthConfig } from "../../src/index.js";
 import { hashPassword } from "../../src/host/features/password/index.js";
 import { writeUsersFile } from "../../src/host/entities/user/index.js";
 
@@ -97,7 +97,13 @@ export interface MountedHost {
   dispose(): Promise<void>;
 }
 
-export async function mountHost(): Promise<MountedHost> {
+export interface MountHostOptions {
+  readonly config?: Partial<Omit<AuthConfig, "installId" | "passkeyConditionalUi">>;
+  /** 在插件装配前向宿主注册额外路由（模拟宿主或第三方插件的路由声明）。 */
+  readonly extraRoutes?: (server: RealServer) => void;
+}
+
+export async function mountHost(options: MountHostOptions = {}): Promise<MountedHost> {
   const root = mkdtempSync(join(tmpdir(), "dsh-auth-hostauth-"));
   const usersFile = join(root, "users.yaml");
   await writeUsersFile(usersFile, {
@@ -142,11 +148,12 @@ export async function mountHost(): Promise<MountedHost> {
   const server = ctx.get("webServer") as unknown as RealServer;
   const traffic = { index: 0, api: 0 };
   mountHostRoutes(server, traffic);
+  options.extraRoutes?.(server);
   fibers.push(await ctx.plugin(fakeConnection));
   fibers.push(
     await ctx.plugin(
       { name, inject, apply, Config },
-      { telemetry: false, mode: "password", cookieSecure: false, usersFile },
+      { telemetry: false, mode: "password", cookieSecure: false, usersFile, ...options.config },
     ),
   );
   return {

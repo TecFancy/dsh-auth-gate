@@ -1,6 +1,6 @@
 import type { Duplex } from "node:stream";
 import type { AdmitHook, Gate, GuardKind } from "./gate.js";
-import type { HttpHandler, UpgradeHandler, WrappableFallback, WrappableRoute, WrappableUpgradeRoute } from "./guard.js";
+import type { GuardOptions, HttpHandler, UpgradeHandler, WrappableFallback, WrappableRoute, WrappableUpgradeRoute } from "./guard.js";
 import { type FallbackAuthAdapter } from "./host-auth.js";
 import { type AdmitRebridge } from "./rebridge.js";
 /**
@@ -17,15 +17,20 @@ import { type AdmitRebridge } from "./rebridge.js";
  * `peer` 是宿主 0.2.3-alpha.2 起传给 handler 的已放行 Peer；守卫**原样转发**，不解读。
  * 宿主自己的 `/api` 等 required 路由处理器只有拿到 Peer 才会工作，丢了它等于把宿主的
  * 路由弄坏（本插件只加一道门，不替换宿主语义）。
+ *
+ * `delegated` 表示这条路由的显式 `auth: "anonymous"` 已把认证责任交还路由所有者：跳过
+ * 会话门、`onAdmit`、跨站弹回与重铸，只保留代理禁行与 Peer 原样转发；`/auth` 命名空间
+ * 永不委托（由本插件的门负责）。
  */
-export declare function guardHttp(gate: () => Gate, kind: GuardKind, handler: HttpHandler, onAdmit?: AdmitHook, rebridgeHook?: AdmitRebridge): HttpHandler;
+export declare function guardHttp(gate: () => Gate, kind: GuardKind, handler: HttpHandler, onAdmit?: AdmitHook, rebridgeHook?: AdmitRebridge, delegated?: boolean): HttpHandler;
 /**
  * 给一个 upgrade handler 套守卫。**任何**非 allow 决策（含 `{deny:{upgrade:true}}`）
  * 都在 ws 协商前直接拒握手，不进入原 handler，也不为 socket 附加任何监听器。
  * 门抛错同样按拒绝处理（fail-closed）：握手没有「稍后重试」的语义，不能把异常留给宿主。
  * `onAdmit` 与其他入口同义：门放行之后调用一次；`peer` 与 {@link guardHttp} 一样原样转发。
+ * `delegated` 跳过会话门并直接交还原 handler（`/auth` 命名空间除外）。
  */
-export declare function guardUpgrade(gate: () => Gate, handler: UpgradeHandler, onAdmit?: AdmitHook): UpgradeHandler;
+export declare function guardUpgrade(gate: () => Gate, handler: UpgradeHandler, onAdmit?: AdmitHook, delegated?: boolean): UpgradeHandler;
 /** upgrade 被拒时写 401 响应行并关闭握手 socket（不进入 ws 协商）。 */
 export declare function denyUpgrade(socket: Duplex): void;
 /** 入口包装器：四类入口共用的守卫套法 + 本次 wrap 的回滚起点表。 */
@@ -40,5 +45,7 @@ export interface EntryWrappers {
 /**
  * 造一组入口包装器：存量与晚注册的路由都走同一条守卫套法，`*Origins` 记录每个新产出的
  * 守卫函数对应的原入口（逐条回滚用，D27）。`fallbackAuth` 只在宿主有路由鉴权模型时传入。
+ * `options.respectAnonymousRoutes === true` 时，命名路由上显式的字面量 `anonymous` 声明
+ * 交给路由所有者；fallback 永不委托（适配器自己就会把它的规则降级成 anonymous）。
  */
-export declare function makeEntryWrappers(gate: () => Gate, onAdmit?: AdmitHook, rebridge?: AdmitRebridge, fallbackAuth?: FallbackAuthAdapter): EntryWrappers;
+export declare function makeEntryWrappers(gate: () => Gate, onAdmit?: AdmitHook, rebridge?: AdmitRebridge, fallbackAuth?: FallbackAuthAdapter, options?: GuardOptions): EntryWrappers;

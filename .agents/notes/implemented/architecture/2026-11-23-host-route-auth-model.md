@@ -59,6 +59,12 @@ credential must not be treated as an anonymous navigation), and answers
 rule that throws is treated as `required`. The adapter is attached to the
 registered object, so it rolls back with the guard.
 
+**Named anonymous routes can later be delegated explicitly.** The default stays
+"the gate decides every route", but the opt-in `respectAnonymousRoutes` option
+hands exact, prefix and upgrade routes that declare literal `auth: "anonymous"`
+back to their route owner; the fallback seat, function-form rules and `/auth/*`
+stay gated. See [the anonymous route delegation note](../feature/2026-12-16-explicit-anonymous-route-delegation.md).
+
 The launch-token bridge and the rebridge become silent no-ops when the route-auth
 model is present instead of warning about a missing seam: the host cookie is no
 longer required to reach the app, so the seam being gone is not a degradation.

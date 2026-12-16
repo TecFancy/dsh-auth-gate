@@ -45,6 +45,11 @@ owner `Peer`。bootstrap 与受限会话一律 `undefined`，宿主保持它自�
 `anonymous`，让被包装的门给出它惯用的 `302`。宿主规则求值抛错时按 `required` 处理。适配器
 挂在注册对象上，所以随守卫一起回滚。
 
+**显式声明 `anonymous` 的命名路由之后可显式委托。** 默认仍是「门判定每条路由」，但可选开关
+`respectAnonymousRoutes` 把声明字面量 `auth: "anonymous"` 的 exact、prefix 与 upgrade 路由交还
+给路由所有者；兜底座位、函数形规则与 `/auth/*` 仍由门处理。见
+[匿名路由委托笔记](../feature/2026-12-16-explicit-anonymous-route-delegation.zh.md)。
+
 宿主有路由级鉴权模型时，launch-token 桥与重铸变成静默空操作，而不是告警「接缝缺失」：
 进应用已经不需要宿主 cookie，接缝不存在并不是退化。
 

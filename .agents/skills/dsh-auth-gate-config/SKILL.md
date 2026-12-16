@@ -1,6 +1,6 @@
 ---
 name: dsh-auth-gate-config
-description: Use when the user asks about dsh-auth-gate configuration - supported options (mode/totp/sessionTtl/cookieName/tokenRef/tokenMinLength/cookieSecure/usersFile/publicHost/revokeSweepMs/clientIpHeader/trustedProxyCidrs/passkey/passkeyRpName/passkeyRpId/passkeyOrigins/passkeyEnforceCounter/passkeyConditionalUi/telemetry/installId), how to configure them, the dsh-auth CLI (user add/passwd/role/list/disable/enable/totp, skill install), the password policy (14+ chars, four character classes, not the old password), the Settings account-security block (self-service change, admin reset), login trouble, the first-run setup wizard, rate limiting, the logout button, or the deprecated logoutOrder. Ships with the dsh-auth-gate package; install with `dsh-auth skill install`. / 用户询问 dsh-auth-gate 配置（mode/totp/sessionTtl/cookieName/tokenRef/tokenMinLength/cookieSecure/usersFile/publicHost/revokeSweepMs/clientIpHeader/trustedProxyCidrs/passkey/passkeyRpName/passkeyRpId/passkeyOrigins/passkeyEnforceCounter/passkeyConditionalUi/telemetry/installId）、dsh-auth CLI（user add/passwd/role/list/disable/enable/totp、skill install）、口令策略（14 位起、四类字符、不得同旧）、设置面板账号安全块（自助改密、管理员重置）、登录故障、首次配置向导、限速、退出按钮或已废弃的 logoutOrder 时使用。随 dsh-auth-gate 包发布；用 `dsh-auth skill install` 安装。
+description: Use when the user asks about dsh-auth-gate configuration - supported options (mode/totp/sessionTtl/cookieName/tokenRef/tokenMinLength/cookieSecure/usersFile/publicHost/revokeSweepMs/clientIpHeader/trustedProxyCidrs/respectAnonymousRoutes/passkey/passkeyRpName/passkeyRpId/passkeyOrigins/passkeyEnforceCounter/passkeyConditionalUi/telemetry/installId), how to configure them, the dsh-auth CLI (user add/passwd/role/list/disable/enable/totp, skill install), the password policy (14+ chars, four character classes, not the old password), the Settings account-security block (self-service change, admin reset), login trouble, the first-run setup wizard, rate limiting, the logout button, or the deprecated logoutOrder. Ships with the dsh-auth-gate package; install with `dsh-auth skill install`. / 用户询问 dsh-auth-gate 配置（mode/totp/sessionTtl/cookieName/tokenRef/tokenMinLength/cookieSecure/usersFile/publicHost/revokeSweepMs/clientIpHeader/trustedProxyCidrs/respectAnonymousRoutes/passkey/passkeyRpName/passkeyRpId/passkeyOrigins/passkeyEnforceCounter/passkeyConditionalUi/telemetry/installId）、dsh-auth CLI（user add/passwd/role/list/disable/enable/totp、skill install）、口令策略（14 位起、四类字符、不得同旧）、设置面板账号安全块（自助改密、管理员重置）、登录故障、首次配置向导、限速、退出按钮或已废弃的 logoutOrder 时使用。随 dsh-auth-gate 包发布；用 `dsh-auth skill install` 安装。
 # 低频查询技能：不让模型自动发现/调用（避免常驻技能目录稀释注意力），
 # 用户显式打开技能面板调用（user-invocable 默认 true，UI 显示 "user-only"）。
 disable-model-invocation: true
@@ -18,9 +18,9 @@ CLI 用法、常见故障时使用。
 ## Triggers / 触发词
 
 auth-gate / login door / logout button / cookieSecure / usersFile / logoutOrder /
-mode / totp / two-factor / authenticator code / dsh-auth commands / login failures / rate-limit 429 / config 403 / first run / bootstrap / setup wizard / anonymous usage statistics / telemetry
+mode / totp / two-factor / authenticator code / dsh-auth commands / login failures / rate-limit 429 / config 403 / first run / bootstrap / setup wizard / anonymous usage statistics / telemetry / respectAnonymousRoutes / anonymous route delegation / /connect
 auth-gate / 登录门 / 退出登录按钮 / cookieSecure / usersFile / logoutOrder / mode /
-totp / 两步验证 / 验证码 / dsh-auth 命令 / 登录不上 / 限速锁定 429 / 配置面 403 / 首次运行 / 配置向导 / 引导会话 / 匿名使用统计 / telemetry
+totp / 两步验证 / 验证码 / dsh-auth 命令 / 登录不上 / 限速锁定 429 / 配置面 403 / 首次运行 / 配置向导 / 引导会话 / 匿名使用统计 / telemetry / respectAnonymousRoutes / 匿名路由委托 / /connect
 
 ## What it is / 一句话定位
 
@@ -48,6 +48,7 @@ Override by `id` in `$DSH_HOME/cordis.patch.yml`:
     trustedProxyCidrs: ["127.0.0.0/8", "::1/128"] # peers allowed to supply clientIpHeader (default: loopback; a peer with no address, e.g. a Unix socket, counts as local); invalid entries narrow trust to loopback, [] = trust nobody, "0.0.0.0/0" and "::/0" are rejected / 有资格提供该头的 peer（默认只信回环；无对端地址的 Unix socket 视同本机）；非法项降级为只信回环，[] = 谁都不信，0.0.0.0/0 与 ::/0 一律拒绝
     sessionTtl: 604800 # session TTL in seconds / 会话秒数
     cookieName: dsh_auth # session cookie name / 会话 cookie 名
+    respectAnonymousRoutes: false # true = hand named exact/prefix/upgrade routes that declare literal auth: "anonymous" back to their owner (e.g. host /connect, self-authenticating A2A endpoints); fallback, function auth rules and /auth/* stay gated; default false keeps "everything needs a login" / 设为 true 时把显式声明字面量 auth: "anonymous" 的命名 exact/prefix/upgrade 路由交还给路由所有者（例如宿主 /connect、自行认证的 A2A 端点）；兜底、函数形 auth 规则与 /auth/* 仍由门处理；默认 false 保持「所有请求都要先登录」
     tokenRef: DSH_AUTH_TOKEN # token-mode credential reference (env var name) / token 模式的凭证引用（环境变量名）
     tokenMinLength: 32 # token mode: minimum accepted length (characters) of the stored shared token; default and minimum 32, length-only, not an entropy estimate / 仅 token 模式：已存共享 token 可接受的最短长度（字符数）；默认值也是最小值 32，只看长度，不做熵估计
     passkey: "off" # "off"(default) | "optional" | "required" - passkey sign-in for password mode; "required" = passkey-only (password cannot start a session). Needs publicHost + HTTPS. Deployment-level: NOT volatile, so it cannot be set from the Settings page - edit this file / 通行密钥登录开关（password 模式；依赖 publicHost 与 HTTPS）。"required" = 只允许通行密钥（口令不能建立会话）。部署级开关，**不是** volatile 字段，设置页改不了，只能改配置文件
@@ -87,6 +88,17 @@ Override by `id` in `$DSH_HOME/cordis.patch.yml`:
   hidden, generated on first use, and must not be edited by hand (delete the key
   to start a new anonymous identity). / `telemetry: false` 完全关闭匿名上报；
   `installId` 是隐藏字段，首次使用时生成，不要手填（删掉这个键即换一个新的匿名身份）。
+- `respectAnonymousRoutes: true` hands exact/prefix/upgrade routes that explicitly
+  declare literal `auth: "anonymous"` to their route owner, so the host's
+  `/connect` exchange and plugin endpoints that authenticate their own callers
+  (for example a Bearer-authenticated A2A route) reach their handlers without a
+  browser session. Only literal declarations qualify; the fallback seat,
+  function-form `auth` rules and this plugin's `/auth/*` routes stay gated.
+  Default `false` keeps "everything needs a login". / `respectAnonymousRoutes: true`
+  把显式声明字面量 `auth: "anonymous"` 的 exact/prefix/upgrade 路由交还给路由所有者，
+  于是宿主的 `/connect` 交换与自行认证调用方的插件端点（例如校验 Bearer 的 A2A 路由）
+  无需浏览器会话就能到达自己的 handler。只认字面量声明；兜底座位、函数形 `auth` 规则与
+  本插件的 `/auth/*` 路由仍由门处理。默认 `false` 保持「所有请求都要先登录」。
 - The shipped default is token mode: with no `DSH_AUTH_TOKEN` resolvable, nobody signs in, not even you (the gate fails closed). / 出厂默认是 token 模式：解析不到 `DSH_AUTH_TOKEN` 时谁都进不去（门按 fail-closed 处理）。
 - Token mode needs no user file; put the shared secret in `.credentials.yaml`
   (`DSH_AUTH_TOKEN`). / 改为 token 模式时不用建用户文件，把共享秘密放进

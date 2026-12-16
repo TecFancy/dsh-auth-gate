@@ -14,6 +14,9 @@
 - token 或凭证解析失败 → 按「无凭证」处理。
 - 无论守卫依赖的服务是否就绪，守卫照常挂载。
 - 失败在日志里响亮，在响应里静默：调用方学不到任何原因。
+- 门的管辖范围是它自己的路由。可选的 `respectAnonymousRoutes` 开关把显式声明字面量
+  `auth: "anonymous"` 的命名路由委托给路由所有者；这是配置过的信任转移，绝不是凭证缺失或
+  出错时的兜底。
 
 理由是不对称性：误锁可以由运维解开，误放无法追回。
 
@@ -35,6 +38,11 @@
 
 `/auth/*` 是唯一刻意的例外：门恒放行它们，因为那是调用方完成认证的入口。
 
+开启 `respectAnonymousRoutes: true` 时，声明字面量 `auth: "anonymous"` 的 exact、prefix 或
+upgrade 路由仍然被包装与自检，只是包装器跳过会话门，把准入交给路由所有者。fallback 座位、
+函数形 `auth` 规则与 `/auth/*` 永不委托。见
+[匿名路由委托笔记](../.agents/notes/implemented/feature/2026-12-16-explicit-anonymous-route-delegation.zh.md)。
+
 依据：[wrap-seam 笔记](../.agents/notes/implemented/architecture/2026-08-30-guard-wrap-seam.zh.md)。
 
 ## 4. 跨站顶层导航回一张同源弹回页
@@ -44,6 +52,8 @@
 弹回不是认证绕过：它从同源上下文重新进入同一个门，被拒绝的请求根本到不了它。
 
 降级是刻意接受的：对顶层 `GET` 文档导航，弹回把 dsh 内层 `SameSite=Strict` cookie 降到 `SameSite=Lax` 强度——跨站链接现在会经过一次额外的同源跳转，带着两个 cookie 到达 dsh。外层 `dsh_auth` cookie 本来就会在这些请求上送达，而 dsh 的写操作面无法通过顶层 `GET` 到达。非 `GET` 方法、iframe 和子资源请求保持完整的 `Strict` 行为。
+
+被委托的路由（§3）跳过弹回，按所有者自己的方式应答。
 
 依据：[弹回页笔记](../.agents/notes/implemented/architecture/2026-10-13-cross-site-navigation-bounce.zh.md)。
 
@@ -89,6 +99,8 @@ dsh 还有一层浏览器 cookie（`dsh-auth-<sha256(authority)>`，`SameSite=St
 
 依据：[重铸笔记](../.agents/notes/implemented/bug-fix/2026-11-16-host-cookie-rebridge.zh.md)。
 
+被委托的路由（§3）同样不触发重铸。
+
 ## 10. TOTP 挑战 cookie 是签名的
 
 两段式 TOTP 登录把状态放在无状态 cookie 里，那个 cookie 带 HMAC 签名。不签名的挑战 cookie 会让调用方伪造「口令已验证」的状态。
@@ -120,17 +132,17 @@ dsh 还有一层浏览器 cookie（`dsh-auth-<sha256(authority)>`，`SameSite=St
 
 ## 15. 宿主路由鉴权只认完整会话
 
-宿主 `0.2.3-alpha.2` 起在**分发之前**判定路由鉴权，包在 handler 外面的门是在宿主判定之后才运行的。插件只朝一个方向把两套模型接起来：
+宿主 `0.2.3-alpha.2` 起在**分发之前**判定路由鉴权，包在 handler 外面的门是在宿主判定之后才运行的。默认情况下插件只朝一个方向把两套模型接起来；可选开关 `respectAnonymousRoutes`（§3）为声明字面量 `anonymous` 的命名路由补上反方向：
 
 - 注册 `connection.authentication` 的 Provider，只对**完整**会话（`full` 类别、未吊销、未过期）返回 owner `Peer`。bootstrap 会话、受限（`password-change-only`）会话、过期或未知 cookie 一律拿不到 `Peer`，宿主保持它自己的 `401`。
 - 只有当请求既没有 `Authorization` 头、也没有完整会话时，才把宿主 `required` 的 fallback 路由降级成 `anonymous`，让门继续掌握登录跳转。宿主声明的其它策略原样透传；规则求值抛错按 `required` 处理。
-- Provider 与适配器都不会放宽门本来会拒绝的请求：Provider 只在宿主 `required` 路由上被问到，而每个路由之后仍要穿过被包装的门。
+- Provider 与适配器都不会放宽门本来会拒绝的请求：Provider 只在宿主 `required` 路由上被问到，而每个路由之后仍要穿过被包装的门。开启 `respectAnonymousRoutes: true` 时，显式声明字面量 `anonymous` 的命名路由改为委托给路由所有者；fallback、函数形规则与 `/auth/*` 仍由门处理。
 
 这个先后顺序带来两条刻意的边界，不是疏漏。第一，只有 **兜底** 座位会被降级：`required` 的
 exact/prefix 路由与 upgrade（宿主的 `/api`、remote-stream mux，以及任何省略 `auth` 的第三方路由）
 在门运行之前就由宿主答复，所以未认证的浏览器导航打到它们时拿到的是宿主的 `401`，而不是门的
 `302`；`deny` 策略同理（`403`，不跳转）。门那套跳转因此只覆盖兜底座位与宿主声明 `anonymous`
-的路由 - 而本插件自有面全部属于后者。第二，在 `webserver/request` 或 `webserver/upgrade`
+的路由 - 默认包括本插件自有面与任何声明它的第三方路由，除非 `respectAnonymousRoutes` 把那条命名路由委托出去。第二，在 `webserver/request` 或 `webserver/upgrade`
 瀑布里自行答复的宿主插件不在守卫与本不变量之内：那是宿主自己的组合，本插件不注册这类监听器。
 
 依据：[路由级鉴权笔记](../.agents/notes/implemented/architecture/2026-11-23-host-route-auth-model.zh.md)。
@@ -142,10 +154,13 @@ exact/prefix 路由与 upgrade（宿主的 `/api`、remote-stream mux，以及�
 - **登录用户之间不做隔离。** 插件把每个完整会话都以同一个 owner principal 准入，自己没有任何按用户的边界；它唯一按角色授权的端点是用户管理与通行密钥设置。宿主向这个 principal 交出什么，是宿主的决定，不是本插件的。
 - **限速不持久化。** 重启清空桶。
 - **没有 `revokeBySubject`。** 会话按用户撤销，不按主体。
+- **被委托的匿名路由是受信任的声明。** 开启 `respectAnonymousRoutes: true` 后，插件不检查第三方
+  `auth: "anonymous"` 的 handler 是否自行认证调用方；打开开关即信任每一条这样的声明。
 
 依据：[M3 遗留项笔记](../.agents/notes/implemented/simplification/2026-08-30-totp-disposition-of-m3-leftovers.zh.md)
 解释登录 CSRF、限速不持久化与 `revokeBySubject`；[不做隔离的笔记](../.agents/notes/implemented/architecture/2026-11-15-no-user-isolation.zh.md)
-解释隔离边界。
+解释隔离边界；[匿名路由委托笔记](../.agents/notes/implemented/feature/2026-12-16-explicit-anonymous-route-delegation.zh.md)
+解释委托的信任边界。
 
 ## 执行位置
 
@@ -154,6 +169,7 @@ exact/prefix 路由与 upgrade（宿主的 `/api`、remote-stream mux，以及�
 | 失败即关闭 | `src/host/shared/guard/`、`src/host/features/token/model/`、`src/host/features/password/model/` |
 | 包装不 fork | `src/host/shared/guard/guard.ts`、`self-check.ts` |
 | 每个入口都被守卫 | `src/host/shared/guard/guard.ts`、`test/integration.*.test.ts` |
+| 匿名路由委托 | `src/host/shared/guard/wrap-routes.ts`、`src/host/shared/guard/guard.ts` |
 | 调用方放行的 peer 读 | `src/host/shared/guard/resource.ts` |
 | 宿主路由鉴权只认完整会话 | `src/host-auth-wiring.ts`、`src/host/shared/guard/host-auth.ts` |
 | 跨站弹回 | `src/host/shared/guard/cross-site-bounce.ts` |

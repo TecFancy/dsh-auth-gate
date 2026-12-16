@@ -40,6 +40,7 @@ function cfg(mode: "token" | "password", usersFile = ""): AuthConfig {
     revokeSweepMs: 0,
     totp: "off",
     logoutOrder: 1000,
+    respectAnonymousRoutes: false,
     passkey: "off",
     passkeyRpName: "DeepSeek Harness",
     passkeyRpId: "",
