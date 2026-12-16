@@ -15,43 +15,43 @@ links to.
 
 | Task           | Command                                                                                                                                                                                                                                                                    |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Type-check     | `npm run type-check` (`tsc -p tsconfig.json --noEmit`, the client project, and the `checkJs` script channel in `tsconfig.scripts.json`)                                                                                                                                                                                                                     |
-| Lint           | `npm run lint` (flat ESLint, type-checked)                                                                                                                                                                                                                                 |
-| FSD layering   | `npm run lint:fsd` (Steiger over `src/host` and `src/client`; layer order, same-layer isolation, public API, naming)                                                                                                                                                       |
-| Format         | `npm run format` / `npm run format:check`                                                                                                                                                                                                                                  |
-| Tests          | `npm run test` (Vitest, `vitest run`)                                                                                                                                                                                                                                      |
-| Watch tests    | `npm run test:watch`                                                                                                                                                                                                                                                       |
-| Coverage       | `npm run test:coverage` (v8, 80% branches/functions/lines/statements, plus per-path floors on the security-critical slices — guard, session, password (`vitest.config.ts`))                                                                                                                                                                                                      |
-| Build          | `npm run build` (empties `lib/` first, then tsc emit + client bundle; LF newlines, declarations only: the tarball ships `lib/` without `src/`, so no source or declaration maps)                                                                                                                                                             |
-| Scenario gates | `npm run gates` (auto-detects the change surface; pre-push runs this)                                                                                                                                                                                                      |
-| Full gate      | `npm run verify` (the gate runner over every registered gate, plus the gate self-tests; the full set is CI, not every local run) |
-| Host contract  | `npm run host:check` (self-test, then: package name = Loader row = client registration id = host `name`; manifest targets exist; client `require`s are seeded host modules; no route literal outside `src/protocol/`, every protocol path registered, README routes exist) |
-| Docs gate      | `npm run docs:check` (reachability from the entry points, relative links and fragments, size red line, duplicate H2-H4 headings) |
-| Market shots   | `npm run screenshots:check` (root `screenshots.json`: 1-8 raster images, relative paths inside the repo, every file present; the market card reads this list, not the README)                                                                                              |
-| Doc budgets    | `npm run docs:budgets` (`AGENTS.md` and `docs/conventions.md` stay under the word ceilings in `scripts/doc-budgets.json`) |
-| Notes gate     | `npm run notes:check` (the `.agents/notes/` tree shape, `Status:` against the lifecycle folder, the body skeleton) |
-| Note links     | `npm run notes:links` (relative links in the note tree resolve, stay in the repo, and match locale) |
-| Archive seal   | `npm run archives:check` (every sealed artifact matches its SHA-256; the manifest may only grow, compared against the PR base in CI) |
-| Bilingual gate | `npm run bilingual:check` (pairing, sidecar hashes, language switcher, heading parity, structural signature) |
-| Chinese prose  | `npm run zh:prose` (full-width punctuation, corner-bracket quotes, mixed-script spacing, the terminology table's forbidden renderings) |
-| Skills         | `npm run skills:check` / `skills:frontmatter` / `skills:links` (the generated mirror, the front matter a consumer parses, the links inside a skill) |
-| Gate runner    | `npm run gates:check` (every registered gate) / `npm run gates:self-test` (the negative cases those gates exist to reject) |
+| Type-check     | `pnpm run type-check` (`tsc -p tsconfig.json --noEmit`, the client project, and the `checkJs` script channel in `tsconfig.scripts.json`)                                                                                                                                                                                                                     |
+| Lint           | `pnpm run lint` (flat ESLint, type-checked)                                                                                                                                                                                                                                 |
+| FSD layering   | `pnpm run lint:fsd` (Steiger over `src/host` and `src/client`; layer order, same-layer isolation, public API, naming)                                                                                                                                                       |
+| Format         | `pnpm run format` / `pnpm run format:check`                                                                                                                                                                                                                                  |
+| Tests          | `pnpm run test` (Vitest, `vitest run`)                                                                                                                                                                                                                                      |
+| Watch tests    | `pnpm run test:watch`                                                                                                                                                                                                                                                       |
+| Coverage       | `pnpm run test:coverage` (v8, 80% branches/functions/lines/statements, plus per-path floors on the security-critical slices — guard, session, password (`vitest.config.ts`))                                                                                                                                                                                                      |
+| Build          | `pnpm run build` (empties `lib/` first, then tsc emit + client bundle; LF newlines, declarations only: the tarball ships `lib/` without `src/`, so no source or declaration maps)                                                                                                                                                             |
+| Scenario gates | `pnpm run gates` (auto-detects the change surface; pre-push runs this)                                                                                                                                                                                                      |
+| Full gate      | `pnpm run verify` (the gate runner over every registered gate, plus the gate self-tests; the full set is CI, not every local run) |
+| Host contract  | `pnpm run host:check` (self-test, then: package name = Loader row = client registration id = host `name`; manifest targets exist; client `require`s are seeded host modules; no route literal outside `src/protocol/`, every protocol path registered, README routes exist) |
+| Docs gate      | `pnpm run docs:check` (reachability from the entry points, relative links and fragments, size red line, duplicate H2-H4 headings) |
+| Market shots   | `pnpm run screenshots:check` (root `screenshots.json`: 1-8 raster images, relative paths inside the repo, every file present; the market card reads this list, not the README)                                                                                              |
+| Doc budgets    | `pnpm run docs:budgets` (`AGENTS.md` and `docs/conventions.md` stay under the word ceilings in `scripts/doc-budgets.json`) |
+| Notes gate     | `pnpm run notes:check` (the `.agents/notes/` tree shape, `Status:` against the lifecycle folder, the body skeleton) |
+| Note links     | `pnpm run notes:links` (relative links in the note tree resolve, stay in the repo, and match locale) |
+| Archive seal   | `pnpm run archives:check` (every sealed artifact matches its SHA-256; the manifest may only grow, compared against the PR base in CI) |
+| Bilingual gate | `pnpm run bilingual:check` (pairing, sidecar hashes, language switcher, heading parity, structural signature) |
+| Chinese prose  | `pnpm run zh:prose` (full-width punctuation, corner-bracket quotes, mixed-script spacing, the terminology table's forbidden renderings) |
+| Skills         | `pnpm run skills:check` / `skills:frontmatter` / `skills:links` (the generated mirror, the front matter a consumer parses, the links inside a skill) |
+| Gate runner    | `pnpm run gates:check` (every registered gate) / `pnpm run gates:self-test` (the negative cases those gates exist to reject) |
 
-Run a single test file: `npm run test -- src/host/shared/guard/guard.test.ts`
-Run tests by name: `npm run test -- -t "guard"`
+Run a single test file: `pnpm run test src/host/shared/guard/guard.test.ts`
+Run tests by name: `pnpm run test -t "guard"`
 
 ## Git hooks
 
-- `pre-commit`: lint-staged (Prettier + `eslint --fix` on staged files).
-- `commit-msg`: commitlint — Conventional Commits, pinned type set
+- `pre-commit`: `pnpm exec lint-staged` (Prettier + `eslint --fix` on staged files).
+- `commit-msg`: `pnpm exec commitlint` — Conventional Commits, pinned type set
   (`feat/fix/docs/style/refactor/perf/test/build/ci/chore/revert`).
-- `pre-push`: `npm run gates -- --base @{u}` — picks the minimal evidence set
+- `pre-push`: `pnpm run gates --base @{u}` — picks the minimal evidence set
   for the change surface (unpushed commits + uncommitted changes); full
   coverage is CI's job.
 
 ## Committed build artifact
 
-`lib/` is generated by `npm run build` (`scripts/clean-lib.mjs` empties it, then
+`lib/` is generated by `pnpm run build` (`scripts/clean-lib.mjs` empties it, then
 `tsc -p tsconfig.build.json`, `tsdown`, `tsc -p tsconfig.client.build.json`) and is
 **committed**, never hand-edited, so it is exactly the build output with no orphans:
 
@@ -116,7 +116,7 @@ byte-stable across Windows/Linux builders.
 ## CI
 
 `.github/workflows/ci.yml` runs on every push to `main` and every PR, on
-**both ubuntu-latest and windows-latest** (fail-fast disabled): `npm ci`,
+**both ubuntu-latest and windows-latest** (fail-fast disabled): `pnpm install --frozen-lockfile`,
 format check, lint, no-emdash, slice boundaries, FSD layering (Steiger), decision records, type-check,
 coverage tests, build, bundle check, host contract check, then two parity gates:
 
@@ -124,9 +124,10 @@ coverage tests, build, bundle check, host contract check, then two parity gates:
    build — the committed `lib/` must equal a clean build — and
    `git status --porcelain -- lib` catches untracked build output that `git diff`
    cannot see.
-2. **Consumer install simulation**: fresh clone + `npm install --omit=dev` —
-   the guarded `prepare` script (husky is a devDependency) must not fail, the
-   same environment `dsh plugin add <git-url>` runs in.
+2. **Consumer install simulation**: fresh clone + `npm install --omit=dev` and
+   `pnpm install --prod --frozen-lockfile` — the guarded `prepare` script
+   (husky is a devDependency) must not fail, the same environment
+   `dsh plugin add <git-url>` runs in.
 
 ## Releases (release-please)
 
@@ -143,7 +144,7 @@ Versioning is fully automated from conventional commits on `main`
   publishes to npm (`dsh-auth-gate`, MIT-licensed); consumers can additionally
   install from git or a local tarball (`npm pack`).
 
-**Publishing is verified.** A `verify` job runs the same `npm run verify` chain as CI at the
+**Publishing is verified.** A `verify` job runs the same `pnpm run verify` chain as CI at the
 published commit, and `publish` rebuilds `lib/` and re-checks parity before `npm publish`, so a
 release cannot ship an unverified or drifted tree.
 
@@ -219,14 +220,13 @@ now documented so nobody re-learns them:
 
 ## Dependency notes
 
-- **Registry discipline**: `package-lock.json` is generated strictly against
-  the public npm registry, and `npm run lock:check` (part of `verify` and CI)
-  fails on any other host — GitHub runners cannot reach the internal Nexus
-  this machine points `NPM_CONFIG_REGISTRY` at. `.npmrc` sets
-  `replace-registry-host=never` so local installs fetch the public URLs
-  verbatim (this machine reaches npmjs directly). When adding or updating
-  dependencies, always run
-  `npm install --registry=https://registry.npmjs.org/`.
+- **Package manager and registry discipline**: pnpm 11.22.0 is pinned in
+  `packageManager`; `pnpm-workspace.yaml` keeps `lockfileIncludeTarballUrl: true`
+  and `allowBuilds` for only `fsevents` and `unrs-resolver`. `pnpm-lock.yaml`
+  is generated strictly against the public npm registry, and
+  `pnpm run lock:check` (part of `verify` and CI) fails on any other host or
+  non-registry source. When adding or updating dependencies, always run
+  `pnpm install --registry=https://registry.npmjs.org/`.
 - `@deepseek-ai/cordis`, `@deepseek-ai/schemastery`, `zod` are runtime deps
   (all public on npmjs).
 - `@deepseek-ai/dsh-storage-domain` is a **peer** declared with the same corridor string as
@@ -256,8 +256,8 @@ re-litigate, gets an Agent Note in `.agents/notes/`. The rules live in
   `foo.i18n.yaml` (the confirmed-consistent blob hashes).
 - A note records the decision, not the work order: no whole-file dumps, no
   numbered procedures, no command recipes.
-- `npm run notes:check` enforces the tree shape and the in-file format;
-  `npm run notes:links` enforces the links; `npm run bilingual:check` keeps the
+- `pnpm run notes:check` enforces the tree shape and the in-file format;
+  `pnpm run notes:links` enforces the links; `pnpm run bilingual:check` keeps the
   pair honest.
 
 The legacy numbered ADRs (D1-D40) were migrated into this tree; each note keeps

@@ -35,7 +35,7 @@ src/
 ├── *.test.ts              # root tests: entry points, CLI, manifest checks (host-corridor, manifest-*)
 ├── protocol/              # cross-half contract: /auth paths, login URL builders (index.ts) and
 │                          # request/response/error payload types (payloads.ts); imports nothing
-├── host/                  # host half: three FSD layers, analysed by Steiger (`npm run lint:fsd`)
+├── host/                  # host half: three FSD layers, analysed by Steiger (`pnpm run lint:fsd`)
 │   ├── shared/            #   layer without slices: segments only, each with its own index.ts
 │   │   ├── guard/         #     Gate vocabulary, webServer wrapping and deny pipeline, cross-site bounce,
 │   │   │                  #     post-admit rebridge, caller-admitted resource reads, startup self-check,
@@ -101,7 +101,7 @@ test/               # test code outside src (not compiled into lib, not in cover
 lib/                # build output (host under lib/host/) - COMMITTED (see below), never hand-edited
 ```
 
-分层由两道门禁执行。`npm run lint:fsd` 对每个半边各跑一次 Steiger（层序、同层隔离、经 `index.ts` 的公共 API、`@x` 跨引用、命名）。`npm run slice:check` 只管 Steiger 看不见的部分：client 与 host 半边互不 import；根文件只能经 slice 或 segment 的 `index.ts` 进入 `src/host`；`src/protocol/` 不 import 自身之外的任何东西，且只经它的 `index.ts` 被两个桥接点（`src/host/shared/protocol/index.ts`、`src/client/shared/api/protocol.ts`）进入；无法解析的相对 import 失败；`src/` 下每个文件要么是根文件，要么在 `src/protocol/`、`src/host/{shared,entities,features}/`、`src/client/index.tsx` 或 `src/client/index.test.tsx`、`src/client/{shared,entities,features,widgets,pages}/` 下。增删 slice 意味着更新这棵树。
+分层由两道门禁执行。`pnpm run lint:fsd` 对每个半边各跑一次 Steiger（层序、同层隔离、经 `index.ts` 的公共 API、`@x` 跨引用、命名）。`pnpm run slice:check` 只管 Steiger 看不见的部分：client 与 host 半边互不 import；根文件只能经 slice 或 segment 的 `index.ts` 进入 `src/host`；`src/protocol/` 不 import 自身之外的任何东西，且只经它的 `index.ts` 被两个桥接点（`src/host/shared/protocol/index.ts`、`src/client/shared/api/protocol.ts`）进入；无法解析的相对 import 失败；`src/` 下每个文件要么是根文件，要么在 `src/protocol/`、`src/host/{shared,entities,features}/`、`src/client/index.tsx` 或 `src/client/index.test.tsx`、`src/client/{shared,entities,features,widgets,pages}/` 下。增删 slice 意味着更新这棵树。
 
 `/auth/*` 端点的线上形状（status、用户列表、改密与管理员重置的请求/响应/错误体，加上 `UserRole`、`SessionKind`、`PasswordRule`）是 `src/protocol/payloads.ts` 里的纯类型，由 `src/protocol/index.ts` 再导出，经同样的两个桥接点到达。绝不在任一半边重新声明它们：host 侧用它标注写入方，`formField<Request>(params, name)` 用它读取；client 侧用它标注 `encodeForm` 的请求对象，并通过 `Unchecked<T>`（契约键、`unknown` 值、仍逐字段校验）读取响应体。`shared` 是最低层，所以 host 或 client 的每一层都能不经 `@x` 到达它们。
 

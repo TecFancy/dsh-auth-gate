@@ -1,0 +1,6 @@
+# Bilingual-pair consistency record: the git blob hash of each side as
+# of the last confirmed-consistent state. Both languages carry equal
+# authority; after editing either side, bring the other along and re-record
+# with:  npm run bilingual:re-record -- .agents/notes/implemented/process/2026-12-15-pnpm-worktree-installs
+2026-12-15-pnpm-worktree-installs.md: 570f16fefde5a4fe7fcc926932428b7cfdefd9f8
+2026-12-15-pnpm-worktree-installs.zh.md: b361fac43b1ef225b962d3ddf704549045fdcc9e

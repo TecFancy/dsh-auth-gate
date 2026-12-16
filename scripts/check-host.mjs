@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Host-contract gate (`npm run host:check`): the facts the dsh host relies on that no type
+ * Host-contract gate (`pnpm run host:check`): the facts the dsh host relies on that no type
  * checker sees, because each lives in a different file and none is derived from another.
  *
  *   1. Identity. `package.json#name`, the Loader row in `cordis.patch.yml` (`id` and `name`),
@@ -147,7 +147,7 @@ function checkManifestTargets({ root, expect, manifest }) {
   for (const target of new Set(manifestTargets(manifest))) {
     expect(
       targetExists(root, target),
-      `package.json 指向的 ${target} 不存在（先跑 npm run build）`,
+      `package.json 指向的 ${target} 不存在（先跑 pnpm run build）`,
     );
   }
 }

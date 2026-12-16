@@ -10,40 +10,40 @@
 
 | 任务 | 命令 |
 | --- | --- |
-| 类型检查 | `npm run type-check`（`tsc -p tsconfig.json --noEmit`、client 项目，以及 `tsconfig.scripts.json` 的 `checkJs` 脚本通道） |
-| Lint | `npm run lint`（flat ESLint，带类型检查） |
-| FSD 分层 | `npm run lint:fsd`（Steiger 跑 `src/host` 和 `src/client`；层序、同层隔离、公共 API、命名） |
-| 格式化 | `npm run format` / `npm run format:check` |
-| 测试 | `npm run test`（Vitest，`vitest run`） |
-| 监听测试 | `npm run test:watch` |
-| 覆盖率 | `npm run test:coverage`（v8，分支/函数/行/语句 80%，外加安全关键 slice 的按路径下限——guard、session、password，见 `vitest.config.ts`） |
-| 构建 | `npm run build`（先清空 `lib/`，再 tsc emit + client bundle；LF 换行，只发声明文件：tarball 只带 `lib/`、不带 `src/`，所以没有 source/declaration map） |
-| 场景门禁 | `npm run gates`（自动检测改动面；pre-push 跑这个） |
-| 完整门禁 | `npm run verify`（门禁 runner 跑每个登记的门禁，加上门禁自测；完整集合是 CI 的事，不是每次本地跑） |
-| 宿主契约 | `npm run host:check`（先自测，再查：包名 = Loader 行 = client 注册 id = 宿主 `name`；manifest 目标存在；client 的 `require` 是宿主播种的模块；`src/protocol/` 外无路由字面量，每个协议路径都被注册，README 里的路由存在） |
-| 文档门禁 | `npm run docs:check`（从入口可达、相对链接与 fragment、大小红线、重复 H2-H4 标题） |
-| 市场截图 | `npm run screenshots:check`（根 `screenshots.json`：1-8 张位图，相对路径在仓库内，每个文件存在；市场卡片读这个列表，不读 README） |
-| 文档预算 | `npm run docs:budgets`（`AGENTS.md` 和 `docs/conventions.md` 不超过 `scripts/doc-budgets.json` 里的词数上限） |
-| 笔记门禁 | `npm run notes:check`（`.agents/notes/` 树形、`Status:` 与 lifecycle 目录一致、正文骨架） |
-| 笔记链接 | `npm run notes:links`（笔记树里的相对链接可解析、不逃出仓库、locale 匹配） |
-| 归档封存 | `npm run archives:check`（每个封存件与它的 SHA-256 一致；清单只允许追加，CI 里与 PR base 比对） |
-| 双语门禁 | `npm run bilingual:check`（配对、sidecar 哈希、语言切换链接、标题结构、结构签名） |
-| 中文文风 | `npm run zh:prose`（全角标点、「」引号、中英混排空格、术语表禁止的译法） |
-| 技能 | `npm run skills:check` / `skills:frontmatter` / `skills:links`（生成的镜像、消费者解析的 front matter、技能内的链接） |
-| 门禁 runner | `npm run gates:check`（每个登记的门禁）/ `npm run gates:self-test`（这些门禁存在的意义就是拒绝的负例） |
+| 类型检查 | `pnpm run type-check`（`tsc -p tsconfig.json --noEmit`、client 项目，以及 `tsconfig.scripts.json` 的 `checkJs` 脚本通道） |
+| Lint | `pnpm run lint`（flat ESLint，带类型检查） |
+| FSD 分层 | `pnpm run lint:fsd`（Steiger 跑 `src/host` 和 `src/client`；层序、同层隔离、公共 API、命名） |
+| 格式化 | `pnpm run format` / `pnpm run format:check` |
+| 测试 | `pnpm run test`（Vitest，`vitest run`） |
+| 监听测试 | `pnpm run test:watch` |
+| 覆盖率 | `pnpm run test:coverage`（v8，分支/函数/行/语句 80%，外加安全关键 slice 的按路径下限——guard、session、password，见 `vitest.config.ts`） |
+| 构建 | `pnpm run build`（先清空 `lib/`，再 tsc emit + client bundle；LF 换行，只发声明文件：tarball 只带 `lib/`、不带 `src/`，所以没有 source/declaration map） |
+| 场景门禁 | `pnpm run gates`（自动检测改动面；pre-push 跑这个） |
+| 完整门禁 | `pnpm run verify`（门禁 runner 跑每个登记的门禁，加上门禁自测；完整集合是 CI 的事，不是每次本地跑） |
+| 宿主契约 | `pnpm run host:check`（先自测，再查：包名 = Loader 行 = client 注册 id = 宿主 `name`；manifest 目标存在；client 的 `require` 是宿主播种的模块；`src/protocol/` 外无路由字面量，每个协议路径都被注册，README 里的路由存在） |
+| 文档门禁 | `pnpm run docs:check`（从入口可达、相对链接与 fragment、大小红线、重复 H2-H4 标题） |
+| 市场截图 | `pnpm run screenshots:check`（根 `screenshots.json`：1-8 张位图，相对路径在仓库内，每个文件存在；市场卡片读这个列表，不读 README） |
+| 文档预算 | `pnpm run docs:budgets`（`AGENTS.md` 和 `docs/conventions.md` 不超过 `scripts/doc-budgets.json` 里的词数上限） |
+| 笔记门禁 | `pnpm run notes:check`（`.agents/notes/` 树形、`Status:` 与 lifecycle 目录一致、正文骨架） |
+| 笔记链接 | `pnpm run notes:links`（笔记树里的相对链接可解析、不逃出仓库、locale 匹配） |
+| 归档封存 | `pnpm run archives:check`（每个封存件与它的 SHA-256 一致；清单只允许追加，CI 里与 PR base 比对） |
+| 双语门禁 | `pnpm run bilingual:check`（配对、sidecar 哈希、语言切换链接、标题结构、结构签名） |
+| 中文文风 | `pnpm run zh:prose`（全角标点、「」引号、中英混排空格、术语表禁止的译法） |
+| 技能 | `pnpm run skills:check` / `skills:frontmatter` / `skills:links`（生成的镜像、消费者解析的 front matter、技能内的链接） |
+| 门禁 runner | `pnpm run gates:check`（每个登记的门禁）/ `pnpm run gates:self-test`（这些门禁存在的意义就是拒绝的负例） |
 
-跑单个测试文件：`npm run test -- src/host/shared/guard/guard.test.ts`
-按名字跑测试：`npm run test -- -t "guard"`
+跑单个测试文件：`pnpm run test src/host/shared/guard/guard.test.ts`
+按名字跑测试：`pnpm run test -t "guard"`
 
 ## Git 钩子
 
-- `pre-commit`：lint-staged（对暂存文件跑 Prettier + `eslint --fix`），然后跑 `node scripts/run-gates.mjs --stage pre-commit`。
-- `commit-msg`：commitlint，Conventional Commits，固定类型集（`feat/fix/docs/style/refactor/perf/test/build/ci/chore/revert`）。
-- `pre-push`：`npm run gates -- --base @{u}`，按改动面（未推送提交 + 未提交改动）选最小证据集；完整覆盖是 CI 的事。
+- `pre-commit`：`pnpm exec lint-staged`（对暂存文件跑 Prettier + `eslint --fix`），然后跑 `node scripts/run-gates.mjs --stage pre-commit`。
+- `commit-msg`：`pnpm exec commitlint`，Conventional Commits，固定类型集（`feat/fix/docs/style/refactor/perf/test/build/ci/chore/revert`）。
+- `pre-push`：`pnpm run gates --base @{u}`，按改动面（未推送提交 + 未提交改动）选最小证据集；完整覆盖是 CI 的事。
 
 ## 提交进仓库的构建产物
 
-`lib/` 由 `npm run build` 生成（`scripts/clean-lib.mjs` 先清空，然后 `tsc -p tsconfig.build.json`、`tsdown`、`tsc -p tsconfig.client.build.json`），并且**提交进仓库**，从不手改，所以它就是构建输出本身，没有孤儿文件：
+`lib/` 由 `pnpm run build` 生成（`scripts/clean-lib.mjs` 先清空，然后 `tsc -p tsconfig.build.json`、`tsdown`、`tsc -p tsconfig.client.build.json`），并且**提交进仓库**，从不手改，所以它就是构建输出本身，没有孤儿文件：
 
 - 从 git 安装这个包的消费者（`dsh plugin add <git-url>`）拿到一个不需要构建工具就能用的包；
 - `npm pack`/`npm publish` 发布完全相同的树（`prepack` 会先重建）；
@@ -72,10 +72,12 @@
 
 ## CI
 
-`.github/workflows/ci.yml` 在每次推送到 `main` 和每个 PR 上跑，**ubuntu-latest 和 windows-latest 两个平台**（fail-fast 关闭）：`npm ci`、格式检查、lint、no-emdash、slice 边界、FSD 分层（Steiger）、门禁 runner（`gates:check` + `gates:self-test`）、类型检查、覆盖率测试、构建、bundle 检查、宿主契约检查，然后两道一致性门禁：
+`.github/workflows/ci.yml` 在每次推送到 `main` 和每个 PR 上跑，**ubuntu-latest 和 windows-latest 两个平台**（fail-fast 关闭）：`pnpm install --frozen-lockfile`、格式检查、lint、no-emdash、slice 边界、FSD 分层（Steiger）、门禁 runner（`gates:check` + `gates:self-test`）、类型检查、覆盖率测试、构建、bundle 检查、宿主契约检查，然后两道一致性门禁：
 
 1. **提交产物一致性**：全新构建后 `git diff --exit-code -- lib`，提交的 `lib/` 必须等于一次干净构建；`git status --porcelain -- lib` 会抓住 `git diff` 看不见的未跟踪构建产物。
-2. **消费者安装模拟**：全新 clone + `npm install --omit=dev`，被守卫的 `prepare` 脚本（husky 是 devDependency）不能失败，这是 `dsh plugin add <git-url>` 运行的环境。
+2. **消费者安装模拟**：全新 clone + `npm install --omit=dev` 和
+   `pnpm install --prod --frozen-lockfile`，被守卫的 `prepare` 脚本
+   （husky 是 devDependency）不能失败，这是 `dsh plugin add <git-url>` 运行的环境。
 
 ## 发版（release-please）
 
@@ -86,7 +88,7 @@
 - 永不手改 `version`、`CHANGELOG.md` 或 manifest，只能本地重跑 release-please（或让 PR 拥有它们）；
 - 发版 PR 合并后，Release workflow（`release.yml`）还会发布到 npm（`dsh-auth-gate`，MIT 许可）；消费者也可以从 git 或本地 tarball（`npm pack`）安装。
 
-**发布前先验证。** workflow 里有一个 `verify` job，在要发布的那个提交上跑与 CI 相同的 `npm run verify` 链；`publish` 在 `npm publish` 之前重建 `lib/` 并重新校验一致性，所以一次发布不可能发出未经验证或已经漂移的树。
+**发布前先验证。** workflow 里有一个 `verify` job，在要发布的那个提交上跑与 CI 相同的 `pnpm run verify` 链；`publish` 在 `npm publish` 之前重建 `lib/` 并重新校验一致性，所以一次发布不可能发出未经验证或已经漂移的树。
 
 **npm 认证是 Trusted Publishing（OIDC），不是 token。** `publish` job 持有 `id-token: write`，不存在 `NPM_TOKEN` secret。npm 用这个 job 的 GitHub 签名身份换一个短期发布 token，所以没有长期凭据可泄漏或轮换。三件事必须保持成立，否则发布会以裸 `ENEEDAUTH` 失败：
 
@@ -117,7 +119,7 @@ gh release edit v<version> --notes-file notes.md
 
 ## 依赖说明
 
-- **Registry 纪律**：`package-lock.json` 严格针对公共 npm registry 生成，`npm run lock:check`（`verify` 和 CI 的一部分）在任何其他 host 上失败。GitHub runner 到不了这台机器 `NPM_CONFIG_REGISTRY` 指向的内部 Nexus。`.npmrc` 设了 `replace-registry-host=never`，让本地安装逐字取公共 URL（这台机器直连 npmjs）。增删依赖时总是跑 `npm install --registry=https://registry.npmjs.org/`。
+- **包管理器与 Registry 纪律**：`packageManager` 固定 pnpm 11.22.0；`pnpm-workspace.yaml` 保留 `lockfileIncludeTarballUrl: true`，并且只为 `fsevents` 和 `unrs-resolver` 开放构建脚本（`allowBuilds`）。`pnpm-lock.yaml` 严格针对公共 npm registry 生成，`pnpm run lock:check`（`verify` 和 CI 的一部分）在任何其他 host 或非 registry 来源上失败。增删依赖时总是跑 `pnpm install --registry=https://registry.npmjs.org/`。
 - `@deepseek-ai/cordis`、`@deepseek-ai/schemastery`、`zod`、`yaml` 是运行时依赖（都在 npmjs 上公开）。
 - `@deepseek-ai/dsh-storage-domain` 是 **peer**，用与 `engines.dsh` 相同的走廊字符串声明（`^0.1.0-rc.6 || ^0.1.5-rc.2 || ^0.1.7-alpha.1 || >=0.2.0-rc.1`，见 D28）。三个 caret 备选记录了验证过的宿主线；末尾的下界让每个更晚的宿主版本都兼容，所以新的 dsh 线永远不需要手工追加备选。门禁用 `includePrerelease` 求值 peer 范围，它拒绝的插件会被静默跳过，这就是声明宁可宽的原因。dev/test 宿主队列（`dsh-host-webserver`、`dsh-storage`、`dsh-storage-domain`、`dsh-storage-json`）固定在 `0.2.3-alpha.2`，这是第一条路由带 `auth` 策略、需要网关去桥接的线；这个固定让集成测试能挂载真实的 `/plugins` resource 前缀、SPA resource fallback，以及一条经 `connection.authentication` 放行的 `required` 路由（`@deepseek-ai/cordis` 跟到 `4.2.0-alpha.1`）。上面的 peer 声明无论如何保持宽走廊，而 cordis peer 另外列出 `^4.2.0-alpha.1`，因为该预发布版不满足 `^4.0.1`。`docs/history/specs/impl-m1.md` §3 把原来的 `^0.1.0-rc.6` 固定记为冻结历史，不是当前政策。
 - `lint-staged` 留在 `^16.1.0`：17.x 要求 Node ≥ 22.22.1，开发机可能跑更早的 22.x。
@@ -129,6 +131,6 @@ gh release edit v<version> --notes-file notes.md
 - `proposed/` 放未落地的工作，`implemented/` 放已交付的，`rejected/` 放被否决的，`archived/` 放冻结的历史。
 - 每条笔记是三件套：`foo.md`（英文）、`foo.zh.md`（中文）、`foo.i18n.yaml`（确认一致时的 blob 哈希）。
 - 笔记记录决定，不记录工作令：不放整份文件内容、不放编号步骤、不放命令配方。
-- `npm run notes:check` 执行树形和文件内格式；`npm run notes:links` 执行链接；`npm run bilingual:check` 保持配对诚实。
+- `pnpm run notes:check` 执行树形和文件内格式；`pnpm run notes:links` 执行链接；`pnpm run bilingual:check` 保持配对诚实。
 
 旧的编号 ADR（D1-D40）已迁进这棵树；每条笔记保留 `Legacy ID: D<n>` 行，所以代码注释里引用 `D31` 仍然能解析。

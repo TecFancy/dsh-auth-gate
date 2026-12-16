@@ -61,5 +61,5 @@ required behavior over style; one substantiated blocker beats a list of nits.
 
 State defect, location, impact, and evidence. Localized defects inline on the tightest diff
 range; cross-cutting concerns at PR level. Separate blockers from suggestions; omit issues
-already enforced by a green gate (`npm run verify`). When receiving review, verify each claim
+already enforced by a green gate (`pnpm run verify`). When receiving review, verify each claim
 and fix or rebut it on technical grounds.

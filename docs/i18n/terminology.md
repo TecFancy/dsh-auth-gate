@@ -1,6 +1,6 @@
 # 术语表
 
-本表约定本仓库中英术语的统一译法。它是中文写作规则的术语真源，由 `npm run zh:prose` 直接执行。
+本表约定本仓库中英术语的统一译法。它是中文写作规则的术语真源，由 `pnpm run zh:prose` 直接执行。
 
 **通用规则：**
 
@@ -84,7 +84,7 @@
 | squash merge | squash 合并 | | 压缩合并 | 保留 squash |
 | promotion PR | promotion PR | | 提升 PR | 保留英文；`development` → `main` |
 | branch hygiene | 分支卫生 | | 分支规范 | |
-| lockfile | 锁文件 | | 锁定文件 | `package-lock.json` |
+| lockfile | 锁文件 | | 锁定文件 | `pnpm-lock.yaml` |
 | peer dependency | peer 依赖 | | 对等依赖 | 保留 peer |
 | host corridor | 宿主走廊 | | 宿主范围 | `engines.dsh` 与 peer 的兼容区间 |
 | slice | slice | | 切片 | FSD 术语，保留英文 |

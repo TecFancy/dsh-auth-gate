@@ -2,7 +2,7 @@
 /**
  * Run this repository's script gates from one list (`lib/gate-registry.mjs`).
  *
- * `npm run verify`, the husky pre-commit hook and `ci.yml` used to carry their
+ * `pnpm run verify`, the husky pre-commit hook and `ci.yml` used to carry their
  * own hand-written copies of the gate list, so adding a gate meant editing five
  * places and nothing noticed a missed one. They now call this runner, and the
  * runner refuses to start when the list disagrees with the repository:
@@ -77,7 +77,7 @@ const RULES = [
     re: /^(.*\.config\.(js|mjs)$|aliases\.json$)/,
     scenes: ["hygiene", "types"],
   },
-  { re: /^(package\.json|package-lock\.json|\.npmrc)$/, scenes: ["verify"] },
+  { re: /^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc)$/, scenes: ["verify"] },
   { re: /^(docs\/|AGENTS\.md|CLAUDE\.md|README\.md|README\.zh\.md|.*\.md$)/, scenes: ["hygiene"] },
   { re: /^screenshots\.json$/, scenes: ["hygiene"] },
   { re: /^\.agents\//, scenes: ["hygiene"] },
@@ -595,8 +595,8 @@ async function selfTest() {
   );
   expect(
     has(
-      problemsOf({ npmScripts: { ...base().npmScripts, verify: "npm run lint" } }),
-      'does not call "npm run gates:check"',
+      problemsOf({ npmScripts: { ...base().npmScripts, verify: "pnpm run lint" } }),
+      'does not call "pnpm run gates:check"',
     ),
     "verify not calling the runner",
   );
@@ -665,6 +665,14 @@ async function selfTest() {
   expect(
     scenesFor(["package.json"]).scenes.join(",") === "verify",
     "a dependency change falls back to the full set",
+  );
+  expect(
+    scenesFor(["pnpm-lock.yaml"]).scenes.join(",") === "verify",
+    "a pnpm lockfile change falls back to the full set",
+  );
+  expect(
+    scenesFor(["pnpm-workspace.yaml"]).scenes.join(",") === "verify",
+    "a pnpm workspace config change falls back to the full set",
   );
   expect(
     scenesFor(["vitest.config.ts"]).scenes.join(",") === "hygiene,types,tests,build",

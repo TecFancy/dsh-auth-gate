@@ -4,7 +4,7 @@
  * repository's TypeScript/JavaScript source files: `src/`, `scripts/` and
  * `test/` (extensions `.ts`, `.tsx`, `.js`, `.mjs`, `.cjs`). The org style rule
  * is "do not use em-dash": use a plain ASCII hyphen instead. Run via
- * `npm run lint:no-emdash`.
+ * `pnpm run lint:no-emdash`.
  *
  * Why those roots and not the doc trees: the rule is a source-style rule, and
  * the current documentation corpus (59 files under `docs/`, 50 under

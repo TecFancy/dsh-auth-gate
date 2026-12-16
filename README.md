@@ -720,7 +720,7 @@ behind them, is in `docs/deployed/known-limitations.md`.
 
 Built on the engineering conventions of
 [dsh-plugin-framework](https://github.com/TecFancy/dsh-plugin-framework): barrel-only
-cross-slice imports (Feature-Sliced Design layers, checked by Steiger), the `npm run verify` gate chain, and decision records. `verify`
+cross-slice imports (Feature-Sliced Design layers, checked by Steiger), the `pnpm run verify` gate chain, and decision records. `verify`
 runs format / lint / no-emdash / slice / fsd / lock / notes / docs / readme-parity /
 type-check / coverage (80% global plus per-path security floors) / build / bundle / host contract;
 tests, build and the release flow are
