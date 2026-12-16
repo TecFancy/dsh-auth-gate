@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.3](https://github.com/TecFancy/dsh-auth-gate/compare/v0.25.2...v0.25.3) (2026-12-16)
+
+
+### Bug Fixes
+
+* **guard:** delegate explicitly anonymous routes on opt-in ([#177](https://github.com/TecFancy/dsh-auth-gate/issues/177)) ([35de730](https://github.com/TecFancy/dsh-auth-gate/commit/35de7301bf124117d506a573b1affbf0db9751db))
+
 ## [0.25.2](https://github.com/TecFancy/dsh-auth-gate/compare/v0.25.1...v0.25.2) (2026-12-13)
 
 
