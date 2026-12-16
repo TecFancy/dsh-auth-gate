@@ -6,9 +6,11 @@
  * **省略即 `required`**。旧宿主没有这个概念，注册时这个字段被原样忽略，所以镜像里加上它
  * 只为在注册对象上保留本插件自己的声明，不改变旧宿主行为。
  *
- * 守卫只透传宿主字段、不解读策略；唯一例外是 fallback 的 {@link FallbackAuthAdapter}：
- * 新版把 `/` 索引兜底声明成 `required` 并在渲染时消费 Peer，守卫需要在「本轮会话不完整」
- * 时把它降级成 `anonymous`，先让门按登录流程 302，而不是被宿主提前 401。
+ * 守卫默认只透传宿主字段、不解读策略；两处例外：`respectAnonymousRoutes` 开启时命名路由上
+ * 的字面量 `anonymous` 声明会把认证交还路由所有者（见 `wrap-routes.ts`）；fallback 用
+ * {@link FallbackAuthAdapter} 把新版的 `required` 声明降级：`/` 索引兜底声明成 `required`
+ * 并在渲染时消费 Peer，守卫需要在「本轮会话不完整」时把它降级成 `anonymous`，先让门按登录
+ * 流程 302，而不是被宿主提前 401。
  */
 /** 宿主路由鉴权策略：允许匿名、要求已认证 Peer、或直接拒绝（403）。 */
 export type HostAuthPolicy = "anonymous" | "required" | "deny";

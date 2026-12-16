@@ -39,7 +39,8 @@ src/
 │   ├── shared/            #   layer without slices: segments only, each with its own index.ts
 │   │   ├── guard/         #     Gate vocabulary, webServer wrapping and deny pipeline, cross-site bounce,
 │   │   │                  #     post-admit rebridge, caller-admitted resource reads, startup self-check,
-│   │   │                  #     host route-auth rule mirror (`host-auth.ts`) and entry wrappers (`wrap-routes.ts`)
+│   │   │                  #     host route-auth rule mirror (`host-auth.ts`), entry wrappers (`wrap-routes.ts`)
+│   │   │                  #     and explicit anonymous-route delegation (`respectAnonymousRoutes`)
 │   │   ├── http/          #     cookie / form body (+ typed `formField`) / Origin / Host / client IP / `next` /
 │   │   │                  #     login redirect / `Permissions-Policy`, plus the session-independent authCatchAll,
 │   │   │                  #     queryOf, methodNotAllowed and the launch-token bootstrap shape probe

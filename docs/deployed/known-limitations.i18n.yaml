@@ -2,5 +2,5 @@
 # of the last confirmed-consistent state. Both languages carry equal
 # authority; after editing either side, bring the other along and re-record
 # with:  npm run bilingual:re-record -- docs/deployed/known-limitations
-known-limitations.md: faef124969ddedbd66c202151c2b18cf396b1b7f
-known-limitations_zh.md: 21d9710758f9c64a9c0089fb84edfd0b36ea8020
+known-limitations.md: d80edc53895233de629dfc0e2c91293d55347b31
+known-limitations_zh.md: 60377c201a409c3c5604cdfc8976a0c049efe1b9

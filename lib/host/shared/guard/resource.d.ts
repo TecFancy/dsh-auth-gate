@@ -34,5 +34,8 @@ export declare function toGuardRequest(request: Request): GuardRequest;
  * 没有任何请求头 → 进程内读，原样交回；有请求头 → 按浏览器请求走门（fail-closed：网络请求
  * 至少带 Host，带头的读绝不被误放行）。`onAdmit`（匿名统计）只数浏览器请求，进程内读不计数；
  * 代理标记、跨站弹回、重铸都只对浏览器请求有意义，一并跳过。
+ *
+ * `delegated` 表示路由显式声明 `auth: "anonymous"` 且已开启尊重选项：跳过会话门、`onAdmit`、
+ * 跨站弹回与重铸，只保留 URL 校验与代理禁行；`/auth` 命名空间永不委托。
  */
-export declare function guardResource(gate: () => Gate, kind: GuardKind, resource: ResourceHandler, onAdmit?: AdmitHook, rebridgeHook?: AdmitRebridge): ResourceHandler;
+export declare function guardResource(gate: () => Gate, kind: GuardKind, resource: ResourceHandler, onAdmit?: AdmitHook, rebridgeHook?: AdmitRebridge, delegated?: boolean): ResourceHandler;

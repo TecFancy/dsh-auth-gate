@@ -35,6 +35,7 @@ export const cfg = (overrides: Partial<AuthConfig> = {}): AuthConfig => ({
   revokeSweepMs: 5000,
   totp: "off",
   logoutOrder: 1000,
+  respectAnonymousRoutes: false,
   passkey: "off",
   passkeyRpName: "DeepSeek Harness",
   passkeyRpId: "",

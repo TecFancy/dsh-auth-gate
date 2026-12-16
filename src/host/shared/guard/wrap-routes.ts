@@ -1,8 +1,10 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Duplex } from "node:stream";
+import { isAuthPath } from "../protocol/index.js";
 import { isCrossSiteDocumentNavigation, serveCrossSiteBounce } from "./cross-site-bounce.js";
 import type { AdmitHook, Gate, GateDecision, GuardKind } from "./gate.js";
 import type {
+  GuardOptions,
   HttpHandler,
   UpgradeHandler,
   WrappableFallback,
@@ -56,6 +58,10 @@ function isHandlerFallback(
  * `peer` 是宿主 0.2.3-alpha.2 起传给 handler 的已放行 Peer；守卫**原样转发**，不解读。
  * 宿主自己的 `/api` 等 required 路由处理器只有拿到 Peer 才会工作，丢了它等于把宿主的
  * 路由弄坏（本插件只加一道门，不替换宿主语义）。
+ *
+ * `delegated` 表示这条路由的显式 `auth: "anonymous"` 已把认证责任交还路由所有者：跳过
+ * 会话门、`onAdmit`、跨站弹回与重铸，只保留代理禁行与 Peer 原样转发；`/auth` 命名空间
+ * 永不委托（由本插件的门负责）。
  */
 export function guardHttp(
   gate: () => Gate,
@@ -63,10 +69,19 @@ export function guardHttp(
   handler: HttpHandler,
   onAdmit?: AdmitHook,
   rebridgeHook?: AdmitRebridge,
+  delegated?: boolean,
 ): HttpHandler {
   if (isGuarded(handler)) return handler;
   const guarded = (async (req: IncomingMessage, res: ServerResponse, peer?: unknown) => {
     const pathname = new URL(req.url ?? "/", "http://x").pathname;
+    if (delegated === true && kind !== "fallback" && !isAuthPath(pathname)) {
+      if (isProxyDeniedRequest(req, pathname)) {
+        writeGuardReply(res, forbiddenReply());
+        return;
+      }
+      await handler(req, res, peer);
+      return;
+    }
     const decision = await gate().decide(req, kind, pathname);
     if (decision === "allow") {
       onAdmit?.();
@@ -97,15 +112,21 @@ export function guardHttp(
  * 都在 ws 协商前直接拒握手，不进入原 handler，也不为 socket 附加任何监听器。
  * 门抛错同样按拒绝处理（fail-closed）：握手没有「稍后重试」的语义，不能把异常留给宿主。
  * `onAdmit` 与其他入口同义：门放行之后调用一次；`peer` 与 {@link guardHttp} 一样原样转发。
+ * `delegated` 跳过会话门并直接交还原 handler（`/auth` 命名空间除外）。
  */
 export function guardUpgrade(
   gate: () => Gate,
   handler: UpgradeHandler,
   onAdmit?: AdmitHook,
+  delegated?: boolean,
 ): UpgradeHandler {
   if (isGuarded(handler)) return handler;
   const guarded = (async (req: IncomingMessage, socket: Duplex, head: Buffer, peer?: unknown) => {
     const pathname = new URL(req.url ?? "/", "http://x").pathname;
+    if (delegated === true && !isAuthPath(pathname)) {
+      await handler(req, socket, head, peer);
+      return;
+    }
     let decision: GateDecision;
     try {
       decision = await gate().decide(req, "upgrade", pathname);
@@ -143,31 +164,37 @@ export interface EntryWrappers {
 /**
  * 造一组入口包装器：存量与晚注册的路由都走同一条守卫套法，`*Origins` 记录每个新产出的
  * 守卫函数对应的原入口（逐条回滚用，D27）。`fallbackAuth` 只在宿主有路由鉴权模型时传入。
+ * `options.respectAnonymousRoutes === true` 时，命名路由上显式的字面量 `anonymous` 声明
+ * 交给路由所有者；fallback 永不委托（适配器自己就会把它的规则降级成 anonymous）。
  */
 export function makeEntryWrappers(
   gate: () => Gate,
   onAdmit?: AdmitHook,
   rebridge?: AdmitRebridge,
   fallbackAuth?: FallbackAuthAdapter,
+  options: GuardOptions = {},
 ): EntryWrappers {
   const httpOrigins = new WeakMap<object, WrappableRoute>();
   const upgradeOrigins = new WeakMap<object, WrappableUpgradeRoute>();
   const fallbackOrigins = new WeakMap<object, WrappableFallback>();
+  const respectAnonymousRoutes = options.respectAnonymousRoutes === true;
 
   const route = (incoming: WrappableRoute, kind: GuardKind = incoming.kind): WrappableRoute => {
+    const delegated = respectAnonymousRoutes && incoming.auth === "anonymous";
     if (isResourceRoute(incoming)) {
-      const resource = guardResource(gate, kind, incoming.resource, onAdmit, rebridge);
+      const resource = guardResource(gate, kind, incoming.resource, onAdmit, rebridge, delegated);
       if (resource === incoming.resource) return incoming;
       httpOrigins.set(resource, incoming);
       return { ...incoming, resource };
     }
-    const handler = guardHttp(gate, kind, incoming.handler, onAdmit, rebridge);
+    const handler = guardHttp(gate, kind, incoming.handler, onAdmit, rebridge, delegated);
     if (handler === incoming.handler) return incoming;
     httpOrigins.set(handler, incoming);
     return { ...incoming, handler };
   };
   const upgradeRoute = (incoming: WrappableUpgradeRoute): WrappableUpgradeRoute => {
-    const handler = guardUpgrade(gate, incoming.handler, onAdmit);
+    const delegated = respectAnonymousRoutes && incoming.auth === "anonymous";
+    const handler = guardUpgrade(gate, incoming.handler, onAdmit, delegated);
     if (handler === incoming.handler) return incoming;
     upgradeOrigins.set(handler, incoming);
     return { ...incoming, handler };
