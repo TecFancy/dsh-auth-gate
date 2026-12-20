@@ -14,7 +14,7 @@ function makeHarness() {
   const registers: RegisterCall[] = [];
   const localeRegisters: [string, string, Record<string, string>][] = [];
   const injectCalls: [string, () => () => void][] = [];
-  let activeDict: Record<string, string> = { logout: "退出登录", ...ACCOUNT_DICT_ZH };
+  let activeDict: Record<string, string> = { logout: "退出 auth-gate 登录", ...ACCOUNT_DICT_ZH };
   const slots = {
     register: vi.fn((opts: AuthSlotRegisterOptions, component: unknown): (() => void) => {
       registers.push({ opts, component });
@@ -93,7 +93,7 @@ describe("apply registration", () => {
     mountSlot(h, "settings.section");
     const label = h.registers[0]!.opts.label as () => string;
     expect(label()).toBe("账号安全");
-    h.switchLocale({ logout: "Sign out", ...ACCOUNT_DICT_EN });
+    h.switchLocale({ logout: "Sign out of auth-gate", ...ACCOUNT_DICT_EN });
     expect(label()).toBe("Account security");
   });
 
@@ -104,8 +104,8 @@ describe("apply registration", () => {
     const zhDict = byLocale.get("zh")!;
     const enDict = byLocale.get("en")!;
     expect(h.localeRegisters.every(([ns]) => ns === "auth")).toBe(true);
-    expect(zhDict["logout"]).toBe("退出登录");
-    expect(enDict["logout"]).toBe("Sign out");
+    expect(zhDict["logout"]).toBe("退出 auth-gate 登录");
+    expect(enDict["logout"]).toBe("Sign out of auth-gate");
     expect(Object.keys(zhDict).sort((a, b) => a.localeCompare(b))).toEqual(
       Object.keys(enDict).sort((a, b) => a.localeCompare(b)),
     );

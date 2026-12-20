@@ -19,6 +19,8 @@ export declare const PASSKEY_LOGIN_LOCKED_MESSAGE = "Too many sign-in attempts f
 export interface PasskeyFailureContext {
     readonly host: string;
     readonly next: string;
+    /** 共存模式下 DSH 原生设备配对入口；失败卡保留它便于用户改走配对登录。 */
+    readonly nativeLoginHref?: string | undefined;
     /** `passkey: "required"`：失败卡不渲染口令表单，文案也不提「改用密码」。 */
     readonly passwordLoginDisabled?: boolean | undefined;
 }
@@ -41,6 +43,6 @@ export declare function loadUsersOr503(deps: {
     };
 }, res: ServerResponse): Promise<UsersLoadResult | undefined>;
 /** 失败页上下文：反钓鱼 host 来自配置（回退请求头 Host）+ 消毒后的 next。 */
-export declare function failureContext(publicHost: string, req: IncomingMessage, params: URLSearchParams, passwordLoginDisabled: boolean | undefined): PasskeyFailureContext;
+export declare function failureContext(publicHost: string, req: IncomingMessage, params: URLSearchParams, passwordLoginDisabled: boolean | undefined, nativeLoginHref?: string): PasskeyFailureContext;
 /** ceremony 的 32 字节 challenge → 库要的 base64url（与 options 响应里的值逐字一致）。 */
 export declare function challengeOf(ceremony: CeremonyRecord): string;

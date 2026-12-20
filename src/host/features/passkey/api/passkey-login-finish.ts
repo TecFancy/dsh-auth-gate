@@ -62,6 +62,8 @@ export interface PasskeyLoginFinishDeps {
    * 下那张卡上没有口令表单，也不能再写「改用密码」。
    */
   readonly passwordLoginDisabled?: boolean | undefined;
+  /** 共存模式下 DSH 原生设备配对入口的站内链接；失败卡复用它，缺省不渲染。 */
+  readonly nativeLoginHref?: string | undefined;
   readonly logger: {
     error(message: unknown): void;
     warn(message: unknown): void;
@@ -101,7 +103,13 @@ export async function handlePasskeyLogin(
     return;
   }
   const ip = deps.clientIp(req);
-  const context = failureContext(deps.publicHost, req, params, deps.passwordLoginDisabled);
+  const context = failureContext(
+    deps.publicHost,
+    req,
+    params,
+    deps.passwordLoginDisabled,
+    deps.nativeLoginHref,
+  );
   // 受理即占位（P1.3）：并发的断言尝试不能全部先看到「未锁定」。
   const admitted = deps.limiter.admit(ip, undefined, "passkey");
   if (!admitted.admitted) {

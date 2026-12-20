@@ -13,9 +13,9 @@
 export const LOGOUT_KEY = "logout";
 
 export const LOGOUT_DICT_ZH: Record<string, string> = {
-  [LOGOUT_KEY]: "退出登录",
+  [LOGOUT_KEY]: "退出 auth-gate 登录",
 };
 
 export const LOGOUT_DICT_EN: Record<string, string> = {
-  [LOGOUT_KEY]: "Sign out",
+  [LOGOUT_KEY]: "Sign out of auth-gate",
 };

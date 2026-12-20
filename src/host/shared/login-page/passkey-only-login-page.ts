@@ -13,7 +13,7 @@
 import { PASSKEY_LOGIN_PATH } from "../protocol/index.js";
 import { PASSKEY_STYLE, passkeyLoginScript } from "./passkey-login.js";
 import { escapeHtml } from "./html-escape.js";
-import { renderLoginCard, type LoginPageOptions } from "./login-page.js";
+import { nativeLoginFragment, renderLoginCard, type LoginPageOptions } from "./login-page.js";
 
 /** 卡片副标题：一句话说清「为什么没有密码框」。 */
 export const PASSKEY_ONLY_HINT =
@@ -47,6 +47,7 @@ export function passkeyOnlyUnavailablePageHtml(reason: string, options?: LoginPa
     form: false,
     error: `Passkey configuration is unusable (${reason}). Password sign-in stays disabled. Ask the instance owner to fix the WebAuthn configuration or set passkey back to "optional".`,
     options,
+    afterForm: nativeLoginFragment(options),
   });
 }
 
@@ -71,7 +72,9 @@ export function passkeyOnlyLoginPageHtml(
     ...(error === undefined ? {} : { error }),
     options,
     style: PASSKEY_STYLE,
-    afterForm: passkeyOnlyFragment(next),
+    afterForm: [passkeyOnlyFragment(next), nativeLoginFragment(options) ?? ""]
+      .filter((part) => part !== "")
+      .join("\n"),
     script: passkeyLoginScript(false),
   });
 }

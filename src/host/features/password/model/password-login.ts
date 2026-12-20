@@ -64,6 +64,8 @@ export interface PasswordLoginDeps {
    * 半外壳反代（Caddy `header_up Host 127.0.0.1:3080`）下必须显式配置，否则会渲染回环地址。
    */
   publicHost?: string | undefined;
+  /** 共存模式下 DSH 原生设备配对入口的站内链接；失败卡与 passkey-only 卡复用，缺省不渲染。 */
+  nativeLoginHref?: string | undefined;
   /**
    * 可选：dsh launch-token 桥（0.1.2-alpha 起 client-connection 的页面 token 门）。
    * 登录成功后 302 到 `launchTokenBridge()` 的相对 `/?token=`（浏览器自动 mint dsh
@@ -116,7 +118,7 @@ export async function handlePasswordLogin(
   // passkey-only：两条口令路径都在读盘之前拒绝（见 deps.passwordLoginDisabled 的注释）。
   // 放在这里而不是各分支内部，是为了让「密码」与「TOTP 挑战」共用同一个出口，不会漏一条。
   if (deps.passwordLoginDisabled === true) {
-    sendPasswordLoginDisabled(res, { host, next });
+    sendPasswordLoginDisabled(res, { host, next, nativeLoginHref: deps.nativeLoginHref });
     deps.logger.info("password login rejected: passkey is required");
     return;
   }
@@ -172,7 +174,11 @@ async function handlePasswordSubmit(
   };
   const admitted = deps.limiter.admit(ip, input.accountKey, "login");
   if (!admitted.admitted) {
-    sendLockout(res, { host, next, username }, admitted.retryAfterSeconds);
+    sendLockout(
+      res,
+      { host, next, username, nativeLoginHref: deps.nativeLoginHref },
+      admitted.retryAfterSeconds,
+    );
     deps.logger.info("rate limit exceeded");
     return;
   }
@@ -196,14 +202,24 @@ async function submitVerified(
   const verified = await verifyCredential(deps, loaded, input.username, input.password);
   if (!verified || user === undefined || user.disabled) {
     admission.settle("failure");
-    sendInvalidCredentials(res, { host: input.host, next: input.next, username: input.username });
+    sendInvalidCredentials(res, {
+      host: input.host,
+      next: input.next,
+      username: input.username,
+      nativeLoginHref: deps.nativeLoginHref,
+    });
     deps.logger.info("login rejected");
     return;
   }
   if (deps.totpMode === "required" && user.totpSecret === undefined) {
     // required 模式：无 secret 的用户（含未知用户）统一 401（防枚举，与密码错误同响应）。
     admission.settle("failure");
-    sendInvalidCredentials(res, { host: input.host, next: input.next, username: input.username });
+    sendInvalidCredentials(res, {
+      host: input.host,
+      next: input.next,
+      username: input.username,
+      nativeLoginHref: deps.nativeLoginHref,
+    });
     deps.logger.info("login rejected");
     return;
   }

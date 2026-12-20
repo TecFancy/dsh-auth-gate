@@ -172,6 +172,7 @@ async function loginAttempt(
     res.end(
       loginPageHtml(next, lockoutMessage(admitted.retryAfterSeconds), {
         host: resolvePublicHost(deps.publicHost, req.headers.host),
+        nativeLoginHref: deps.nativeLoginHref,
       }),
     );
     deps.logger.info("rate limit exceeded");
@@ -200,6 +201,7 @@ async function completeLogin(
     res.end(
       loginPageHtml(next, INVALID_TOKEN, {
         host: resolvePublicHost(deps.publicHost, req.headers.host),
+        nativeLoginHref: deps.nativeLoginHref,
       }),
     );
     admission.settle("failure");

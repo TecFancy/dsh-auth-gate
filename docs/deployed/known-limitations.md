@@ -276,3 +276,14 @@ Consequences for this gateway:
   plugin does not own that is declared (or defaults to) `required` answers `401`
   before the gate, so a browser navigation there sees the host's message rather
   than this plugin's login redirect.
+- **DSH native logins are not auth-gate sessions for Account security or sign-out.**
+  A browser admitted through a DSH access link, QR code, or device pairing has no
+  auth-gate session, so Account security cannot change its password, manage its
+  passkeys, or sign it out; the page explains this and offers an auth-gate sign-in
+  link. DSH's Device Hub rejects self sign-out, so revoke such a device from
+  another recognized device under Settings > Remote connection > Device management.
+  The auth-gate login page link is "Pair this device"; it opens `/?login=pairing`,
+  and a pairing code appears only after selecting "Request to pair". An auth-gate
+  Sign out button revokes only the auth-gate session; a DSH-native login in the
+  same browser remains, and signing a device out does not invalidate the reusable
+  launch-token link until the Host restarts.

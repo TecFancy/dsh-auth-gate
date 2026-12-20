@@ -41,8 +41,8 @@ export interface LoginPageOptions {
    */
   passkey?: PasskeyLoginOptions | undefined;
   /**
-   * DSH 原生设备配对入口（`nativeLoginRoutes` 开启时由端点注入）：密码/token 登录卡在表单
-   * 下方显示一个站内链接；缺省时不改动任何旧页面输出。
+   * DSH 原生设备配对入口（`nativeLoginRoutes` 开启时由端点注入）：登录卡在表单/通行密钥
+   * 入口下方显示站内链接与下一步提示；缺省时不改动任何旧页面输出。
    */
   nativeLoginHref?: string | undefined;
 }
@@ -98,11 +98,12 @@ function blockHtml(value: string | undefined): string {
   return value === undefined || value === "" ? "" : `${value}\n`;
 }
 
-/** 原生登录入口链接片段；没有开关注入 href 时返回 undefined，旧页面保持逐字不变。 */
-function nativeLoginFragment(options: LoginPageOptions | undefined): string | undefined {
+/** 原生登录入口链接与下一步提示；没有开关注入 href 时返回 undefined，旧页面保持逐字不变。 */
+export function nativeLoginFragment(options: LoginPageOptions | undefined): string | undefined {
   const href = options?.nativeLoginHref;
   if (href === undefined || href === "") return undefined;
-  return `<a class="back" href="${escapeHtml(href)}">Use device pairing</a>`;
+  return `<a class="back" href="${escapeHtml(href)}">Pair this device</a>
+<p class="hint">On the next page, select "Request to pair" to get a pairing code; approve it on a signed-in device.</p>`;
 }
 
 /** 渲染公共卡片骨架（kicker/host/错误槽/hint/表单/页脚），全部动态文本 HTML-escape。 */

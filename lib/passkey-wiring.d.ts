@@ -1,7 +1,7 @@
 import z from "@deepseek-ai/schemastery";
 import { type PasskeySettings } from "./host/features/passkey/index.js";
 import type { SessionStore } from "./host/entities/session/index.js";
-import type { WrappableServer } from "./host/shared/guard/index.js";
+import { type WrappableServer } from "./host/shared/guard/index.js";
 import type { VolatileField } from "./host/shared/lib/index.js";
 /**
  * Passkey（通行密钥）配置片段与 root 侧装配。
@@ -98,6 +98,8 @@ export interface PasskeyRouteWiringInput {
         readonly clientIpHeader: string;
         readonly trustedProxyCidrs: string[];
         readonly totp: "off" | "optional" | "required";
+        /** 共存模式下是否在登录/失败卡上提供 DSH 原生设备配对入口（与口令/Token 卡一致）。 */
+        readonly nativeLoginRoutes?: boolean | undefined;
     };
     readonly auth: {
         readonly sessions: SessionStore | undefined;

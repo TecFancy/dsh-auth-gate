@@ -130,6 +130,22 @@ describe("passkey-only: GET /auth/login", () => {
     expect(res.body).not.toContain('name="username"');
   });
 
+  it("keeps the DSH pairing entry on the card and its 403 disabled page", async () => {
+    const harness = passkeyOnlyHarness();
+    harness.deps.passkey = () => ({ enabled: true, conditionalUi: false });
+    harness.deps.nativeLoginHref = "/?login=pairing";
+    const get = makeRes();
+    await handlerOf(harness, "exact", LOGIN_PATH)(loginGetReq("/auth/login"), get.res);
+    expect(get.body).toContain('href="/?login=pairing"');
+    expect(get.body).toContain("Pair this device");
+    expect(get.body).toContain("Request to pair");
+    const post = makeRes();
+    await handlerOf(harness, "exact", LOGIN_PATH)(loginReq("username=alice&password=pw"), post.res);
+    expect(post.status).toBe(403);
+    expect(post.body).toContain("Pair this device");
+    expect(post.body).toContain("Request to pair");
+  });
+
   it("ignores ?stage=password (it must not become a bypass)", async () => {
     const harness = passkeyOnlyHarness();
     harness.deps.passkey = () => ({ enabled: true, conditionalUi: false });
