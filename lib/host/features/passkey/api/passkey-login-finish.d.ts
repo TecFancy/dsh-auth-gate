@@ -28,6 +28,8 @@ export interface PasskeyLoginFinishDeps {
      * 下那张卡上没有口令表单，也不能再写「改用密码」。
      */
     readonly passwordLoginDisabled?: boolean | undefined;
+    /** 共存模式下 DSH 原生设备配对入口的站内链接；失败卡复用它，缺省不渲染。 */
+    readonly nativeLoginHref?: string | undefined;
     readonly logger: {
         error(message: unknown): void;
         warn(message: unknown): void;

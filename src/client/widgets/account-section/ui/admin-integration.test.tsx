@@ -266,7 +266,7 @@ describe("apply dictionary merge", () => {
     expect(zh).toBeDefined();
     expect(en).toBeDefined();
     // 合并没覆盖旧键：登出与自助改密键仍在同一命名域。
-    expect(zh?.["logout"]).toBe("退出登录");
+    expect(zh?.["logout"]).toBe("退出 auth-gate 登录");
     expect(zh?.[ACCOUNT_KEYS.title]).toBe("修改密码");
     for (const key of Object.values(ADMIN_KEYS)) {
       expect(zh?.[key]?.length).toBeGreaterThan(0);

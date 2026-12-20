@@ -77,14 +77,15 @@ export interface SettingsLogoutActionProps {
  * 由「账号安全」页（`settings.section`）在版本页脚之前渲染成页面最后一个操作块；
  * 不再作为 `settings.general.item` 设置行注册（0.3 的分组布局会把它夹在
  * 「常规」卡片里，见 `src/client/index.tsx` 的注释）。
- * 水平居中、醒目；文案随界面语言在「退出登录」/ "Sign out" 间切换。
+ * 水平居中、醒目；文案随界面语言在「退出 auth-gate 登录」/ "Sign out of auth-gate" 间切换，
+ * 明确它不撤销同一浏览器里独立的 DSH 原生登录。
  *
  * **渲染门由页面持有**：账户页只在已登录内容里渲染它。组件本身不探 `/auth/status`：
  * 多一个订阅会在页面加载后补发第二次探针（C9），而这里没有「自己决定是否出现」的需求。
  */
 export function SettingsLogoutAction({ t }: SettingsLogoutActionProps) {
   const [hovered, setHovered] = useState(false);
-  const label = typeof t === "function" ? t(LOGOUT_KEY) : "Sign out";
+  const label = typeof t === "function" ? t(LOGOUT_KEY) : "Sign out of auth-gate";
   return (
     <form method="post" action={LOGOUT_TARGET} style={formStyle}>
       <div style={CTA_WRAP_STYLE}>

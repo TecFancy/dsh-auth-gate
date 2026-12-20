@@ -14,7 +14,7 @@ import { hashPassword, issueLoginSession, verifyPassword } from "./host/features
 import { verifyTotpCode } from "./host/features/totp/index.js";
 import { loadUsersFile, mutateUsersFile, type UserRecord } from "./host/entities/user/index.js";
 import type { SessionStore } from "./host/entities/session/index.js";
-import type { WrappableServer } from "./host/shared/guard/index.js";
+import { NATIVE_PAIRING_LOGIN_URL, type WrappableServer } from "./host/shared/guard/index.js";
 import { makeClientIpResolver, parseClientIpPolicy } from "./host/shared/http/index.js";
 import type { VolatileField } from "./host/shared/lib/index.js";
 import { LoginRateLimiter } from "./host/shared/rate-limit/index.js";
@@ -161,6 +161,8 @@ export interface PasskeyRouteWiringInput {
     readonly clientIpHeader: string;
     readonly trustedProxyCidrs: string[];
     readonly totp: "off" | "optional" | "required";
+    /** 共存模式下是否在登录/失败卡上提供 DSH 原生设备配对入口（与口令/Token 卡一致）。 */
+    readonly nativeLoginRoutes?: boolean | undefined;
   };
   readonly auth: { readonly sessions: SessionStore | undefined };
   /** 登录成功后把浏览器送回 dsh 的 launch-token 桥（与口令登录共用）。 */
@@ -251,6 +253,7 @@ export function makePasskeyWiring(input: PasskeyRouteWiringInput): () => void {
     // passkey-only 下失败卡不渲染口令表单（那张卡上没有可用的退路），
     // 删除最后一把凭据也会被拒绝（口令已关，删光等于锁死）。
     passwordLoginDisabled: input.settings.passwordLoginDisabled,
+    nativeLoginHref: input.config.nativeLoginRoutes === true ? NATIVE_PAIRING_LOGIN_URL : undefined,
     // 注册/管理/设置页（PR3）：再认证用口令 + TOTP，写盘走锁内 mutateUsersFile。
     management: {
       mutateUsers,

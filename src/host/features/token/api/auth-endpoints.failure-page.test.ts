@@ -47,6 +47,18 @@ describe("POST /auth/login: D21 failure card", () => {
     expect(res.body).toContain('class="host"');
     expect(res.body).toContain("dsh.example.com");
   });
+
+  it("keeps the DSH pairing entry on the token failure card when configured", async () => {
+    const harness = makeHarness();
+    Object.assign(harness.deps, { nativeLoginHref: "/?login=pairing" });
+    registerAuthEndpoints(harness.deps);
+    const res = makeRes();
+    await handlerOf(harness, "exact", "/auth/login")(loginReq("token=wrong"), res.res);
+    expect(res.status).toBe(401);
+    expect(res.body).toContain('href="/?login=pairing"');
+    expect(res.body).toContain("Pair this device");
+    expect(res.body).toContain("Request to pair");
+  });
 });
 
 /** D21 的同一张卡片覆盖 429：token 域在 D39 后有了限速器，裸文本 429 会退回白页。 */

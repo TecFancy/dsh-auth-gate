@@ -39,6 +39,17 @@ export const HINT_STYLE: CSSProperties = {
   color: "var(--dsw-alias-label-tertiary)",
 };
 
+/** 账号安全页未认证说明里的站内登录入口。 */
+export const LOGIN_LINK_STYLE: CSSProperties = {
+  alignSelf: "flex-start",
+  color: "var(--dsw-alias-label-primary)",
+  fontSize: 13,
+  fontWeight: 500,
+  lineHeight: "20px",
+  textDecoration: "underline",
+  textUnderlineOffset: "3px",
+};
+
 export const FORM_STYLE: CSSProperties = {
   display: "flex",
   flexDirection: "column",

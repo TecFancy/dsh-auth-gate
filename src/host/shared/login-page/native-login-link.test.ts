@@ -1,20 +1,29 @@
 import { describe, expect, it } from "vitest";
 import { loginPageHtml, passwordLoginPageHtml, totpChallengePageHtml } from "./login-page.js";
+import {
+  passkeyOnlyLoginPageHtml,
+  passkeyOnlyUnavailablePageHtml,
+} from "./passkey-only-login-page.js";
+
+const HREF = "/?login=pairing";
+const LINK = `<a class="back" href="${HREF}">Pair this device</a>`;
+const HINT = 'select "Request to pair"';
 
 describe("native device-pairing link on login pages", () => {
-  it("renders the link on token and password cards when configured", () => {
+  it("renders the link and next-step hint on token and password cards when configured", () => {
     for (const html of [
-      loginPageHtml("/", undefined, { nativeLoginHref: "/?login=pairing" }),
-      passwordLoginPageHtml("/", undefined, { nativeLoginHref: "/?login=pairing" }),
+      loginPageHtml("/", undefined, { nativeLoginHref: HREF }),
+      passwordLoginPageHtml("/", undefined, { nativeLoginHref: HREF }),
     ]) {
-      expect(html).toContain('class="back" href="/?login=pairing"');
-      expect(html).toContain("Use device pairing");
+      expect(html).toContain(LINK);
+      expect(html).toContain(HINT);
     }
   });
 
-  it("omits the link when no native entry is configured", () => {
+  it("omits the link and hint when no native entry is configured", () => {
     for (const html of [loginPageHtml("/"), passwordLoginPageHtml("/")]) {
-      expect(html).not.toContain("Use device pairing");
+      expect(html).not.toContain("Pair this device");
+      expect(html).not.toContain("Request to pair");
     }
   });
 
@@ -24,16 +33,32 @@ describe("native device-pairing link on login pages", () => {
     });
     expect(escaped).toContain('href="/?x=&quot;&gt;&lt;script&gt;"');
     expect(escaped).not.toContain('<script>"><script>');
-    const totp = totpChallengePageHtml("/", undefined, { nativeLoginHref: "/?login=pairing" });
-    expect(totp).not.toContain("Use device pairing");
+    const totp = totpChallengePageHtml("/", undefined, { nativeLoginHref: HREF });
+    expect(totp).not.toContain("Pair this device");
+    expect(totp).not.toContain("Request to pair");
   });
 
   it("keeps the passkey entry alongside the native link", () => {
     const html = passwordLoginPageHtml("/", undefined, {
       passkey: { enabled: true, conditionalUi: false },
-      nativeLoginHref: "/?login=pairing",
+      nativeLoginHref: HREF,
     });
     expect(html).toContain('id="passkey-btn"');
-    expect(html).toContain("Use device pairing");
+    expect(html).toContain(LINK);
+  });
+
+  it("renders the link on passkey-only login and unavailable cards", () => {
+    for (const html of [
+      passkeyOnlyLoginPageHtml("/", undefined, { nativeLoginHref: HREF }),
+      passkeyOnlyLoginPageHtml("/", "Passkey sign-in failed. Try again.", {
+        nativeLoginHref: HREF,
+      }),
+      passkeyOnlyUnavailablePageHtml("origin-invalid", { nativeLoginHref: HREF }),
+    ]) {
+      expect(html).toContain(LINK);
+      expect(html).toContain(HINT);
+    }
+    expect(passkeyOnlyLoginPageHtml("/")).not.toContain("Pair this device");
+    expect(passkeyOnlyUnavailablePageHtml("origin-invalid")).not.toContain("Pair this device");
   });
 });

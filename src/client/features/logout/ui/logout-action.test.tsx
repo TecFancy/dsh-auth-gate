@@ -22,7 +22,7 @@ async function renderElement(
 }
 
 function enT(): () => string {
-  return () => "Sign out";
+  return () => "Sign out of auth-gate";
 }
 
 /**
@@ -43,27 +43,27 @@ describe("SettingsLogoutAction", () => {
     expect(form?.getAttribute("action")).toBe("/auth/logout?next=/");
     expect(form?.getAttribute("method")).toBe("post");
     const button = container.querySelector("button");
-    expect(button?.getAttribute("aria-label")).toBe("Sign out");
-    expect(button?.getAttribute("title")).toBe("Sign out");
+    expect(button?.getAttribute("aria-label")).toBe("Sign out of auth-gate");
+    expect(button?.getAttribute("title")).toBe("Sign out of auth-gate");
     expect(button?.querySelector("svg")).not.toBeNull();
-    expect(button?.textContent).toContain("Sign out");
+    expect(button?.textContent).toContain("Sign out of auth-gate");
     root.unmount();
     container.remove();
   });
 
-  it("shows the zh label when the injected t translates logout to 退出登录", async () => {
-    const zh = () => "退出登录";
+  it("shows the zh label when the injected t translates logout to 退出 auth-gate 登录", async () => {
+    const zh = () => "退出 auth-gate 登录";
     const { root, container } = await renderElement(createElement(SettingsLogoutAction, { t: zh }));
     const button = container.querySelector("button");
-    expect(button?.getAttribute("aria-label")).toBe("退出登录");
-    expect(button?.textContent).toContain("退出登录");
+    expect(button?.getAttribute("aria-label")).toBe("退出 auth-gate 登录");
+    expect(button?.textContent).toContain("退出 auth-gate 登录");
     root.unmount();
     container.remove();
   });
 
   it("falls back to the en label when no translate is injected", async () => {
     const { root, container } = await renderElement(createElement(SettingsLogoutAction, {}));
-    expect(container.querySelector("button")?.textContent).toContain("Sign out");
+    expect(container.querySelector("button")?.textContent).toContain("Sign out of auth-gate");
     root.unmount();
     container.remove();
   });

@@ -83,7 +83,8 @@ describe("SettingsAccountSection: sign-out CTA", () => {
     const form = logoutForm(rendered.container);
     expect(form).not.toBeNull();
     expect(form?.getAttribute("method")).toBe("post");
-    expect(form?.querySelector("button")?.textContent).toContain("退出登录");
+    expect(form?.querySelector("button")?.textContent).toContain("退出 auth-gate 登录");
+    expect(rendered.container.textContent).toContain("此按钮只退出 auth-gate 登录");
     // 版本页脚仍在最后一格：退出按钮是最后一块**操作**，排在页脚之前。
     const footer = rendered.container.querySelector("footer");
     expect(footer).not.toBeNull();
@@ -95,7 +96,7 @@ describe("SettingsAccountSection: sign-out CTA", () => {
   it("does not render the sign-out form for an unauthenticated visitor", async () => {
     fetchMock.mockResolvedValue(jsonResponse({ authenticated: false }));
     const rendered = await render();
-    expect(rendered.container.textContent).toContain("请先登录");
+    expect(rendered.container.textContent).toContain("当前浏览器没有有效的 auth-gate 登录会话");
     expect(logoutForm(rendered.container)).toBeNull();
     cleanup(rendered);
   });

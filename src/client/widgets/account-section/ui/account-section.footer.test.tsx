@@ -133,7 +133,7 @@ describe("SettingsAccountSection: footer audience", () => {
   it("renders nothing for an unauthenticated visitor with a version", async () => {
     stubStatus({ authenticated: false, logoutOrder: 1000, mode: "token", version: "0.24.0" });
     const rendered = await render(zh);
-    expect(rendered.container.textContent).toContain("请先登录");
+    expect(rendered.container.textContent).toContain(zh("account.loginRequired.title"));
     expect(rendered.container.querySelector("footer")).toBeNull();
     cleanup(rendered);
   });

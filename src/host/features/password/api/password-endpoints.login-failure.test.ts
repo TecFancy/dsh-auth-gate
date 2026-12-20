@@ -54,6 +54,16 @@ describe("POST /auth/login: failure page (D20)", () => {
     expect(res.body).toContain("pageshow");
   });
 
+  it("keeps the DSH pairing entry on the password failure card when configured", async () => {
+    const res = await reject("username=alice&password=x", (h) => {
+      h.deps.nativeLoginHref = "/?login=pairing";
+    });
+    expect(res.status).toBe(401);
+    expect(res.body).toContain('href="/?login=pairing"');
+    expect(res.body).toContain("Pair this device");
+    expect(res.body).toContain("Request to pair");
+  });
+
   it("trims the username before lookup so a trailing space still signs in", async () => {
     const res = await reject("username=%20alice%20&password=pw", (h) => h.setTotpMode("off"));
     expect(res.status).toBe(302);

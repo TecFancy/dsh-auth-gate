@@ -38,6 +38,8 @@ export interface FailurePageContext {
   next: string;
   /** 用户刚提交的用户名（已 trim）；无条件回填，避免「只有真用户才回填」的枚举侧通道。 */
   username: string;
+  /** 共存模式下 DSH 原生设备配对入口（仅最外层登录卡使用；TOTP 挑战页保持不放）。 */
+  nativeLoginHref?: string | undefined;
 }
 
 /** 401 错凭据：HTML 卡片 + error slot（用户名回填、密码必然为空）。 */
@@ -48,6 +50,7 @@ export function sendInvalidCredentials(res: ServerResponse, ctx: FailurePageCont
     passwordLoginPageHtml(ctx.next, INVALID_CREDENTIALS, {
       host: ctx.host,
       username: ctx.username,
+      nativeLoginHref: ctx.nativeLoginHref,
     }),
   );
 }
@@ -65,6 +68,7 @@ export function sendLockout(
     passwordLoginPageHtml(ctx.next, lockoutMessage(retryAfterSeconds), {
       host: ctx.host,
       username: ctx.username,
+      nativeLoginHref: ctx.nativeLoginHref,
     }),
   );
 }
@@ -95,12 +99,15 @@ export function sendTotpLockout(
  */
 export function sendPasswordLoginDisabled(
   res: ServerResponse,
-  ctx: { host: string; next: string },
+  ctx: { host: string; next: string; nativeLoginHref?: string | undefined },
 ): void {
   sendHtml(
     res,
     403,
-    passkeyOnlyLoginPageHtml(ctx.next, PASSKEY_ONLY_DISABLED_TEXT, { host: ctx.host }),
+    passkeyOnlyLoginPageHtml(ctx.next, PASSKEY_ONLY_DISABLED_TEXT, {
+      host: ctx.host,
+      nativeLoginHref: ctx.nativeLoginHref,
+    }),
   );
 }
 
