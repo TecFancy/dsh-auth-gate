@@ -9,6 +9,8 @@ export declare const TITLE_STYLE: CSSProperties;
 /** 标题行（P1.1）：自带图标 + 文案横排，图标随文字色（currentColor）跟随主题。 */
 export declare const TITLE_ROW_STYLE: CSSProperties;
 export declare const HINT_STYLE: CSSProperties;
+/** 账号安全页未认证说明里的站内登录入口。 */
+export declare const LOGIN_LINK_STYLE: CSSProperties;
 export declare const FORM_STYLE: CSSProperties;
 export declare const LABEL_STYLE: CSSProperties;
 export declare const INPUT_STYLE: CSSProperties;

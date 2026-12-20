@@ -6,10 +6,21 @@ import {
   translateFrom,
   type AccountTranslate,
 } from "../../../shared/i18n/index.ts";
-import { AccountContext, AccountPasswordForm } from "../../../features/change-password/index.ts";
+import {
+  AccountContext,
+  AccountPasswordForm,
+  SIGN_IN_URL,
+} from "../../../features/change-password/index.ts";
 import { SettingsLogoutAction } from "../../../features/logout/index.ts";
 import { PasskeyBlock, PasskeySettingsToggle } from "../../../features/passkey/index.ts";
-import { ActionButton, HINT_STYLE, PANEL_STYLE, TITLE_STYLE } from "../../../shared/ui/index.ts";
+import {
+  ActionButton,
+  HINT_STYLE,
+  LOGIN_LINK_STYLE,
+  PANEL_STYLE,
+  STATUS_STYLE,
+  TITLE_STYLE,
+} from "../../../shared/ui/index.ts";
 import { AdminUsersBlock } from "./admin-block.tsx";
 import { AccountSectionFooter } from "./section-footer.tsx";
 import { ADMIN_DICT_EN } from "../../../features/admin-users/index.ts";
@@ -42,6 +53,22 @@ function Notice({
           {retryLabel ?? text}
         </ActionButton>
       )}
+    </section>
+  );
+}
+
+/** 未登录态：说明 auth-gate 与 DSH 原生登录的边界，并给出登录入口与设备管理退出路径。 */
+function LoginRequiredNotice({ t }: { t: AccountTranslate }) {
+  return (
+    <section style={PANEL_STYLE}>
+      <h2 style={TITLE_STYLE}>{t(ACCOUNT_KEYS.loginRequiredTitle)}</h2>
+      <div id={NOTICE_ID} role="status" aria-live="polite" style={STATUS_STYLE}>
+        <p style={HINT_STYLE}>{t(ACCOUNT_KEYS.loginRequired)}</p>
+        <p style={HINT_STYLE}>{t(ACCOUNT_KEYS.loginRequiredSignOut)}</p>
+      </div>
+      <a href={SIGN_IN_URL} style={LOGIN_LINK_STYLE}>
+        {t(ACCOUNT_KEYS.loginRequiredAction)}
+      </a>
     </section>
   );
 }
@@ -115,7 +142,7 @@ function AccountSectionContent({ t }: { t: AccountTranslate }) {
     );
   }
   const status = state.status;
-  if (status.authenticated !== true) return <Notice text={t(ACCOUNT_KEYS.loginRequired)} />;
+  if (status.authenticated !== true) return <LoginRequiredNotice t={t} />;
   const admin = showsAdminBlock(status);
   return (
     <>
@@ -151,6 +178,7 @@ function AccountSectionContent({ t }: { t: AccountTranslate }) {
           {showsPasskeyBlock(status) ? <PasskeySettingsToggle t={t} /> : null}
         </section>
       ) : null}
+      <p style={HINT_STYLE}>{t(ACCOUNT_KEYS.logoutScope)}</p>
       {/* 登出是页面最后一个操作块，排在页脚之前：页脚恒在最后一块之后（版本对所有人，
           报障先问版本；星标只对运营者，见 section-footer.tsx）。 */}
       <SettingsLogoutAction t={t} />

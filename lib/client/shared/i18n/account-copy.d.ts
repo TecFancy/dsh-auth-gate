@@ -8,7 +8,12 @@ export declare const ACCOUNT_KEYS: {
     /** 作用域说明（P1.1）：0.1.7 起宿主有官方「账户」段，这里要讲清"管的是本地登录凭据"。 */
     readonly scope: "account.scope";
     readonly loading: "account.loading";
+    /** 未登录页标题：明确是 auth-gate 会话缺失，而不是把 DSH 原生登录说成没登录。 */
+    readonly loginRequiredTitle: "account.loginRequired.title";
     readonly loginRequired: "account.loginRequired";
+    /** 退出 DSH 原生登录的路径：只能从另一台已识别设备操作。 */
+    readonly loginRequiredSignOut: "account.loginRequired.signOut";
+    readonly loginRequiredAction: "account.loginRequired.action";
     readonly current: "account.current";
     readonly password: "account.password";
     readonly confirm: "account.confirm";
@@ -64,6 +69,8 @@ export declare const ACCOUNT_KEYS: {
     readonly footerVersion: "account.footer.version";
     readonly starCta: "account.footer.star";
     readonly starHint: "account.footer.starHint";
+    /** 已认证页底部退出按钮的范围说明：只退出 auth-gate 会话。 */
+    readonly logoutScope: "account.logoutScope";
 };
 /** 规则名翻译；未知规则原样回显（不发明契约之外的文案）。 */
 export declare function ruleText(rule: string, t: AccountTranslate): string;

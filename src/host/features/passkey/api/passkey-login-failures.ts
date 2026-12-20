@@ -35,6 +35,8 @@ export const PASSKEY_LOGIN_LOCKED_MESSAGE =
 export interface PasskeyFailureContext {
   readonly host: string;
   readonly next: string;
+  /** 共存模式下 DSH 原生设备配对入口；失败卡保留它便于用户改走配对登录。 */
+  readonly nativeLoginHref?: string | undefined;
   /** `passkey: "required"`：失败卡不渲染口令表单，文案也不提「改用密码」。 */
   readonly passwordLoginDisabled?: boolean | undefined;
 }
@@ -52,10 +54,14 @@ function failurePageHtml(
   passkeyOnlyMessage: string,
 ): string {
   if (context.passwordLoginDisabled === true) {
-    return passkeyOnlyLoginPageHtml(context.next, passkeyOnlyMessage, { host: context.host });
+    return passkeyOnlyLoginPageHtml(context.next, passkeyOnlyMessage, {
+      host: context.host,
+      nativeLoginHref: context.nativeLoginHref,
+    });
   }
   return passwordLoginPageHtml(context.next, message, {
     host: context.host,
+    nativeLoginHref: context.nativeLoginHref,
     passkey: RETRY_PASSKEY,
   });
 }
@@ -135,11 +141,13 @@ export function failureContext(
   req: IncomingMessage,
   params: URLSearchParams,
   passwordLoginDisabled: boolean | undefined,
+  nativeLoginHref?: string,
 ): PasskeyFailureContext {
   return {
     host: resolvePublicHost(publicHost, req.headers.host),
     next: validateNext(params.get("next") ?? "/"),
     passwordLoginDisabled: passwordLoginDisabled === true,
+    nativeLoginHref,
   };
 }
 

@@ -104,4 +104,15 @@ describe("passkey failure card: passkey-only", () => {
     expect(res.body).toContain(PASSKEY_LOGIN_LOCKED_MESSAGE);
     expect(res.body).not.toContain('name="password"');
   });
+
+  it("keeps the DSH pairing entry on the passkey-only failure card when configured", async () => {
+    const harness = makePasskeyLoginHarness({ passwordLoginDisabled: true });
+    Object.assign(harness.deps, { nativeLoginHref: "/?login=pairing" });
+    registerPasskeyLoginEndpoints(harness.deps);
+    const res = await failedLogin(harness);
+    expect(res.status).toBe(401);
+    expect(res.body).toContain('href="/?login=pairing"');
+    expect(res.body).toContain("Pair this device");
+    expect(res.body).toContain("Request to pair");
+  });
 });

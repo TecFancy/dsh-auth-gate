@@ -190,7 +190,9 @@ describe("SettingsAccountSection gate", () => {
     routeFetch(() => statusOk(false));
     const { root, container } = await render({ t: zh });
     expect(container.querySelector("form")).toBeNull();
-    expect(container.textContent).toContain("请先登录");
+    expect(container.textContent).toContain(zh("account.loginRequired.title"));
+    const link = container.querySelector<HTMLAnchorElement>('a[href="/auth/login?next=%2F"]');
+    expect(link?.textContent).toBe(zh("account.loginRequired.action"));
     cleanup(root, container);
   });
 
@@ -200,7 +202,7 @@ describe("SettingsAccountSection gate", () => {
     expect(container.querySelector("form")).toBeNull();
     // 网络失败是「暂时不可用 + 重试」，不是「未登录」：两者用不同的播报位文案。
     expect(container.querySelector('[role="status"]')?.textContent).toContain("服务暂时不可用");
-    expect(container.textContent).not.toContain("请先登录");
+    expect(container.textContent).not.toContain(zh("account.loginRequired.title"));
     cleanup(root, container);
   });
 

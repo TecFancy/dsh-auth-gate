@@ -130,8 +130,6 @@ export interface PasswordEndpointsDeps extends PasswordLoginDeps {
   mode?: AuthMode | undefined;
   /** 本包版本号（root 注入）：透传 `/auth/status`，空串不写该键。 */
   version?: string | undefined;
-  /** 共存模式下 DSH 原生设备配对入口的站内链接；缺省不渲染。 */
-  nativeLoginHref?: string | undefined;
   /**
    * `passkey: "required"` 但 WebAuthn 配置不成立时的固定原因（`PasskeyDisabledReason`），
    * 只用于诊断卡文案。`passwordLoginDisabled` 为 true 且 `passkey` 入口不可用时才读它。
@@ -314,8 +312,9 @@ function renderLoginPage(
  * 两者都不渲染任何口令字段，`?stage=password` 与残留挑战 cookie 一律无效。
  */
 function passkeyOnlyPageHtml(deps: PasswordEndpointsDeps, next: string, host: string): string {
-  if (passkeyOf(deps)?.enabled === true) return passkeyOnlyLoginPageHtml(next, undefined, { host });
-  return passkeyOnlyUnavailablePageHtml(deps.passkeyDisabledReason ?? "unavailable", { host });
+  const options = { host, nativeLoginHref: deps.nativeLoginHref };
+  if (passkeyOf(deps)?.enabled === true) return passkeyOnlyLoginPageHtml(next, undefined, options);
+  return passkeyOnlyUnavailablePageHtml(deps.passkeyDisabledReason ?? "unavailable", options);
 }
 
 /** 登录页 passkey 入口的当前值（每次渲染现取，条件 UI 开关可运行时改写）。 */

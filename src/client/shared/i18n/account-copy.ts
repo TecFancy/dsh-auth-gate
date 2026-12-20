@@ -20,7 +20,12 @@ export const ACCOUNT_KEYS = {
   /** 作用域说明（P1.1）：0.1.7 起宿主有官方「账户」段，这里要讲清"管的是本地登录凭据"。 */
   scope: "account.scope",
   loading: "account.loading",
+  /** 未登录页标题：明确是 auth-gate 会话缺失，而不是把 DSH 原生登录说成没登录。 */
+  loginRequiredTitle: "account.loginRequired.title",
   loginRequired: "account.loginRequired",
+  /** 退出 DSH 原生登录的路径：只能从另一台已识别设备操作。 */
+  loginRequiredSignOut: "account.loginRequired.signOut",
+  loginRequiredAction: "account.loginRequired.action",
   current: "account.current",
   password: "account.password",
   confirm: "account.confirm",
@@ -78,6 +83,8 @@ export const ACCOUNT_KEYS = {
   footerVersion: "account.footer.version",
   starCta: "account.footer.star",
   starHint: "account.footer.starHint",
+  /** 已认证页底部退出按钮的范围说明：只退出 auth-gate 会话。 */
+  logoutScope: "account.logoutScope",
 } as const;
 
 /** 契约 §2 策略规则名 → 词典键（`satisfies` 保证与契约的 `PasswordRule` 一一对应）。 */
@@ -122,7 +129,14 @@ export const ACCOUNT_DICT_ZH: Record<string, string> = {
   [ACCOUNT_KEYS.starCta]: "给个星星鼓励一下 ★",
   [ACCOUNT_KEYS.starHint]: "Star 是别人判断这个插件还在维护的唯一依据。谢谢！",
   [ACCOUNT_KEYS.loading]: "正在确认登录状态...",
-  [ACCOUNT_KEYS.loginRequired]: "请先登录后再修改密码。",
+  [ACCOUNT_KEYS.loginRequiredTitle]: "当前浏览器没有有效的 auth-gate 登录会话",
+  [ACCOUNT_KEYS.loginRequired]:
+    "通过访问地址、二维码或设备配对进入 DSH 时，可以继续使用 DSH；修改密码、管理通行密钥或退出 auth-gate 登录，需要先用 auth-gate 登录。",
+  [ACCOUNT_KEYS.loginRequiredSignOut]:
+    "若要退出这台设备上的 DSH 原生登录，请在另一台已识别设备上打开「设置 → 远程连接 → 设备管理」，选择此设备并退出登录。当前设备不能给自己退出。",
+  [ACCOUNT_KEYS.loginRequiredAction]: "使用 auth-gate 登录",
+  [ACCOUNT_KEYS.logoutScope]:
+    "此按钮只退出 auth-gate 登录；通过 DSH 访问地址、二维码或设备配对建立的登录不会因此撤销。",
   [ACCOUNT_KEYS.current]: "当前密码",
   [ACCOUNT_KEYS.password]: "新密码",
   [ACCOUNT_KEYS.confirm]: "确认新密码",
@@ -182,7 +196,14 @@ export const ACCOUNT_DICT_EN: Record<string, string> = {
   [ACCOUNT_KEYS.starHint]:
     "A star is how the next person knows this plugin is still maintained. Thank you!",
   [ACCOUNT_KEYS.loading]: "Checking your session...",
-  [ACCOUNT_KEYS.loginRequired]: "Sign in first to change your password.",
+  [ACCOUNT_KEYS.loginRequiredTitle]: "No active auth-gate session in this browser",
+  [ACCOUNT_KEYS.loginRequired]:
+    "If you entered DSH through its access link, QR code, or device pairing, you can keep using DSH. Changing your password, managing passkeys, or signing out of auth-gate requires an auth-gate sign-in.",
+  [ACCOUNT_KEYS.loginRequiredSignOut]:
+    "To sign out the DSH native login on this device, open Settings → Remote connection → Device management on another recognized device, select this device, and choose Sign out. A device cannot sign itself out.",
+  [ACCOUNT_KEYS.loginRequiredAction]: "Sign in with auth-gate",
+  [ACCOUNT_KEYS.logoutScope]:
+    "This only signs out your auth-gate session. Logins created through a DSH access link, QR code, or device pairing are not revoked.",
   [ACCOUNT_KEYS.current]: "Current password",
   [ACCOUNT_KEYS.password]: "New password",
   [ACCOUNT_KEYS.confirm]: "Confirm new password",

@@ -22,8 +22,8 @@ export interface LoginPageOptions {
      */
     passkey?: PasskeyLoginOptions | undefined;
     /**
-     * DSH 原生设备配对入口（`nativeLoginRoutes` 开启时由端点注入）：密码/token 登录卡在表单
-     * 下方显示一个站内链接；缺省时不改动任何旧页面输出。
+     * DSH 原生设备配对入口（`nativeLoginRoutes` 开启时由端点注入）：登录卡在表单/通行密钥
+     * 入口下方显示站内链接与下一步提示；缺省时不改动任何旧页面输出。
      */
     nativeLoginHref?: string | undefined;
 }
@@ -71,6 +71,8 @@ export interface LoginCardOptions {
      */
     form?: false | undefined;
 }
+/** 原生登录入口链接与下一步提示；没有开关注入 href 时返回 undefined，旧页面保持逐字不变。 */
+export declare function nativeLoginFragment(options: LoginPageOptions | undefined): string | undefined;
 /** 渲染公共卡片骨架（kicker/host/错误槽/hint/表单/页脚），全部动态文本 HTML-escape。 */
 export declare function renderLoginCard(spec: LoginCardOptions): string;
 /** token 模式登录页：单字段（共享访问令牌），恒时校验由端点负责。 */
