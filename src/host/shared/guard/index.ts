@@ -9,13 +9,16 @@ export {
   isCrossSiteDocumentNavigation,
   serveCrossSiteBounce,
 } from "./cross-site-bounce.js";
-export { noopGate } from "./gate.js";
+export { gateAllowedPeer, isGateAllow, noopGate } from "./gate.js";
 export type {
   AdmitHook,
   Gate,
+  GateAllowDecision,
   GateDecision,
   GateDeny,
+  GateRequestContext,
   GateRedirectDeny,
+  GateRouteContext,
   GateStatusDeny,
   GateUpgradeDeny,
   GuardKind,
@@ -63,6 +66,12 @@ export {
   writeGuardReply,
 } from "./http.js";
 export type { GuardReply } from "./http.js";
+export {
+  isNativeLoginEntry,
+  NATIVE_PAIRING_LOGIN_URL,
+  nativeExchangeTrigger,
+} from "./native-login.js";
+export type { NativeExchangeTrigger } from "./native-login.js";
 export { rebridgeDecision } from "./rebridge.js";
 export type { AdmitRebridge, RebridgeDecision } from "./rebridge.js";
 export { guardResource, toGuardRequest } from "./resource.js";

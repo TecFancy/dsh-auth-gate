@@ -25,7 +25,12 @@ export {
   PUBLIC_STATIC_PATHS,
 } from "./http.js";
 export type { GuardReply } from "./http.js";
-export type { GuardRequest } from "./gate.js";
+export type {
+  GateAllowDecision,
+  GateRequestContext,
+  GateRouteContext,
+  GuardRequest,
+} from "./gate.js";
 export type { ResourceHandler } from "./resource.js";
 export type {
   FallbackAuthAdapter,

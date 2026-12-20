@@ -37,4 +37,14 @@ describe("配置项的 volatile 元数据", () => {
     expect(node).toBeDefined();
     expect(node?.meta.volatile).toBeUndefined();
   });
+
+  it("keeps the coexistence switches off by default and accepts the owner combination", () => {
+    const defaults = Config({});
+    expect(defaults.hostSessionTrust).toBe("off");
+    expect(defaults.nativeLoginRoutes).toBe(false);
+    const enabled = Config({ hostSessionTrust: "owner", nativeLoginRoutes: true });
+    expect(enabled.hostSessionTrust).toBe("owner");
+    expect(enabled.nativeLoginRoutes).toBe(true);
+    expect(Config.dict?.["hostSessionTrust"]?.meta.volatile).toBeUndefined();
+  });
 });

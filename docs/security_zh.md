@@ -87,9 +87,11 @@ Web 写入路径相同的口令策略，CLI 造不出弱口令初始账号。整
 
 ## 8. 启动 token 只开第一扇窗，它不是第二把钥匙
 
-dsh 的启动 token（dsh 启动时打印的 `?token=`）只在实例未配置时被采信。一旦令牌或用户存在，`GET /?token=...` 会走到 `/auth/bootstrap?token=...`，该端点回 `302 /auth/login?next=%2F`，既不下发 cookie 也不放行任何东西，所以旧的启动链接不是永久凭证。
+默认模式下（两个共存开关都关闭时），dsh 的启动 token（dsh 启动时打印的 `?token=`）只在实例未配置时被采信。一旦令牌或用户存在，`GET /?token=...` 会走到 `/auth/bootstrap?token=...`，该端点回 `302 /auth/login?next=%2F`，既不下发 cookie 也不放行任何东西，所以旧的启动链接不是永久凭证。
 
 它能签发的 bootstrap 会话是有围栏的：最长 `min(sessionTtl, 3600)` 秒、只能到达 `/auth/*`，`/auth/setup` 上的向导完成时即被吊销。只有读取成功且值为空才算未配置；credentials 服务缺失或读取抛错一律按已配置处理、不打开向导，所以磁盘故障开不了门。登录成功后，launch-token 桥只是把普通跳转换成一次相对的 `/?token=` 跳转，让 dsh 签发它自己的浏览器 cookie；桥本身不认证任何东西，它失败时退回普通跳转。
+
+开启共存模式后，`hostSessionTrust: "owner"` 与 `nativeLoginRoutes: true` 会改变启动 token 的暴露面：DSH 自己的根路径 `GET /?token=...` 兑换按它自己的规则接受进程启动 token 并签发 DSH 浏览器 cookie，所以 Token URL 在 Host 重启前可重复使用，也能建立完整 owner 会话。上面的引导围栏仍然描述本插件自己的 `/auth/bootstrap` 端点与默认模式；§15 说明独立的宿主会话与原生产入口契约。
 
 依据：[bootstrap 笔记](../.agents/notes/implemented/feature/2026-10-26-first-run-launch-bootstrap.zh.md)。
 
@@ -138,12 +140,15 @@ dsh 还有一层浏览器 cookie（`dsh-auth-<sha256(authority)>`，`SameSite=St
 - 只有当请求既没有 `Authorization` 头、也没有完整会话时，才把宿主 `required` 的 fallback 路由降级成 `anonymous`，让门继续掌握登录跳转。宿主声明的其它策略原样透传；规则求值抛错按 `required` 处理。
 - Provider 与适配器都不会放宽门本来会拒绝的请求：Provider 只在宿主 `required` 路由上被问到，而每个路由之后仍要穿过被包装的门。开启 `respectAnonymousRoutes: true` 时，显式声明字面量 `anonymous` 的命名路由改为委托给路由所有者；fallback、函数形规则与 `/auth/*` 仍由门处理。
 
+- 开启可选开关 `hostSessionTrust: "owner"` 后，门在没有完整本地会话的非 `/auth` 宿主路由上，也会接受宿主认证过的 owner `Peer`：要么是宿主已经放行的 `Peer`，要么是同步调用 `connection.authentication.authenticate(request)` 的结果。本地 bootstrap 或受限（`password-change-only`）会话仍然先决定；`/auth/*` 永不使用宿主会话。只接受带未中止 signal 的存活 owner Peer；宿主能力缺失、验证器抛错、503 或未知形状都按失败即关闭处理（503 / 拒绝）。本地凭据存在但会话存储不可用时同样回 503，而不是走宿主回退。接受的 Peer 会传给 handler、resource、fallback 和 upgrade，使宿主 required 的首页渲染拿到它。这让已安装的宿主 Provider（默认是 DSH Token 与 Remote connection）成为另一种完整 owner 登录方式；这是新增信任方向，不是第二因素。
+- `hostSessionTrust: "owner"` 与 `nativeLoginRoutes: true` 同时开启时，门只开放 DSH 那些字面量 `anonymous` 的精确登录入口及其请求事件兑换。一个前置的 `webserver/request` 监听器在 `next()` 之前检查精确触发形状、开关、宿主能力、会话存储就绪、本地受限/引导会话、配置探针状态，并通过 `webserver/authorize` 的 `anonymous` 策略做来源授权，因此 DSH 的 Token/QR 监听器以及配对路由与脚本无法为已关闭、未配置或来源被拒的请求签发 cookie。`cookieSecure` 为 true 时它会给 Token 兑换的 `Set-Cookie` 追加 `Secure`。这个开关要求 `hostSessionTrust: "owner"`，且与 `respectAnonymousRoutes` 互斥。
+
 这个先后顺序带来两条刻意的边界，不是疏漏。第一，只有 **兜底** 座位会被降级：`required` 的
 exact/prefix 路由与 upgrade（宿主的 `/api`、remote-stream mux，以及任何省略 `auth` 的第三方路由）
 在门运行之前就由宿主答复，所以未认证的浏览器导航打到它们时拿到的是宿主的 `401`，而不是门的
 `302`；`deny` 策略同理（`403`，不跳转）。门那套跳转因此只覆盖兜底座位与宿主声明 `anonymous`
 的路由 - 默认包括本插件自有面与任何声明它的第三方路由，除非 `respectAnonymousRoutes` 把那条命名路由委托出去。第二，在 `webserver/request` 或 `webserver/upgrade`
-瀑布里自行答复的宿主插件不在守卫与本不变量之内：那是宿主自己的组合，本插件不注册这类监听器。
+瀑布里自行答复的宿主插件不在守卫与本不变量之内：那是宿主自己的组合，本插件只在开启原生登录共存时，为 Token/QR 兑换与配对路由/脚本注册一个前置的 `webserver/request` 检查监听器。
 
 依据：[路由级鉴权笔记](../.agents/notes/implemented/architecture/2026-11-23-host-route-auth-model.zh.md)。
 
@@ -156,6 +161,9 @@ exact/prefix 路由与 upgrade（宿主的 `/api`、remote-stream mux，以及�
 - **没有 `revokeBySubject`。** 会话按用户撤销，不按主体。
 - **被委托的匿名路由是受信任的声明。** 开启 `respectAnonymousRoutes: true` 后，插件不检查第三方
   `auth: "anonymous"` 的 handler 是否自行认证调用方；打开开关即信任每一条这样的声明。
+
+- **DSH 原生登录是一套独立的完整 owner 凭据。** 开启 `hostSessionTrust: "owner"` 后，DSH 自己的 Provider（Token 与 Remote connection）不经过 auth-gate 的口令/TOTP/通行密钥即可被接受。宿主安装的 Provider 只要返回 owner Peer 就按这条规则信任，不校验 Provider 来源；安装哪些 Provider 由宿主决定。它们的会话有自己的 TTL、退出登录与设备撤销规则：auth-gate 退出登录、改密、禁用用户和会话扫描都不会撤销它们，第一版也没有统一的当前设备退出。本地受限或引导会话仍会拒绝请求，但阻止不了持有独立宿主 cookie 的人直接使用它。`/auth/*` 管理端点始终只认 auth-gate 会话。
+- **宿主 Token 链接可复用。** 现有 Copy link 按钮复制的是进程重启前一直有效的启动 token URL；二维码票据一次性（120 秒），配对申请 300 秒后过期。有效的 Token URL 可以换到 owner 会话，应按口令对待。
 
 依据：[M3 遗留项笔记](../.agents/notes/implemented/simplification/2026-08-30-totp-disposition-of-m3-leftovers.zh.md)
 解释登录 CSRF、限速不持久化与 `revokeBySubject`；[不做隔离的笔记](../.agents/notes/implemented/architecture/2026-11-15-no-user-isolation.zh.md)
@@ -172,6 +180,7 @@ exact/prefix 路由与 upgrade（宿主的 `/api`、remote-stream mux，以及�
 | 匿名路由委托 | `src/host/shared/guard/wrap-routes.ts`、`src/host/shared/guard/guard.ts` |
 | 调用方放行的 peer 读 | `src/host/shared/guard/resource.ts` |
 | 宿主路由鉴权只认完整会话 | `src/host-auth-wiring.ts`、`src/host/shared/guard/host-auth.ts` |
+| 原生 DSH 登录共存 | `src/host-session-gate.ts`、`src/host-session-wiring.ts`、`src/native-entry-wiring.ts`、`src/host/shared/guard/native-login.ts` |
 | 跨站弹回 | `src/host/shared/guard/cross-site-bounce.ts` |
 | 通行密钥策略 | `src/passkey-wiring.ts`、`src/host/features/passkey/`、`src/host/features/password/model/password-login.ts` |
 | 启动 token 与首次引导 | `src/host/features/bootstrap/`、`src/launch-token-bridge.ts`、`src/bootstrap-wiring.ts` |

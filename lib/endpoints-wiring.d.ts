@@ -1,5 +1,5 @@
 import { type TotpReplayGuard } from "./host/features/totp/index.js";
-import type { WrappableServer } from "./host/shared/guard/index.js";
+import { type WrappableServer } from "./host/shared/guard/index.js";
 import type { LoginRateLimiter } from "./host/shared/rate-limit/index.js";
 import type { SessionStore } from "./host/entities/session/index.js";
 /**
@@ -21,6 +21,8 @@ export interface EndpointsConfig {
     trustedProxyCidrs: string[];
     totp: "off" | "optional" | "required";
     logoutOrder: number;
+    /** 共存模式下是否显示 DSH 原生设备配对入口。 */
+    nativeLoginRoutes: boolean;
 }
 export interface EndpointsWiringInput {
     server: WrappableServer;

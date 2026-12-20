@@ -21,6 +21,11 @@ export interface LoginPageOptions {
      * `conditionalUi` 只影响内联脚本与用户名框的 autocomplete 提示，不改变口令路径。
      */
     passkey?: PasskeyLoginOptions | undefined;
+    /**
+     * DSH 原生设备配对入口（`nativeLoginRoutes` 开启时由端点注入）：密码/token 登录卡在表单
+     * 下方显示一个站内链接；缺省时不改动任何旧页面输出。
+     */
+    nativeLoginHref?: string | undefined;
 }
 export interface FieldSpec {
     id: string;

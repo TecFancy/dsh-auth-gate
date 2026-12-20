@@ -43,6 +43,8 @@ export interface AuthEndpointsDeps {
      * 半外壳反代（Caddy `header_up Host 127.0.0.1:3080`）下必须显式配置，否则会渲染回环地址。
      */
     publicHost?: string | undefined;
+    /** 共存模式下 DSH 原生设备配对入口的站内链接；缺省不渲染。 */
+    nativeLoginHref?: string | undefined;
     /**
      * 可选：dsh launch-token 桥（0.1.2-alpha 起 client-connection 的页面 token 门）。
      * 登录成功后 302 到 `launchTokenBridge()` 给出的相对 `/?token=`（浏览器自动 mint dsh
