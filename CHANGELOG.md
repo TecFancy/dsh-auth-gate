@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.26.0](https://github.com/TecFancy/dsh-auth-gate/compare/v0.25.3...v0.26.0) (2026-12-20)
+
+
+### Features
+
+* **guard:** coexist with DSH native login and device pairing ([#180](https://github.com/TecFancy/dsh-auth-gate/issues/180)) ([8cadac8](https://github.com/TecFancy/dsh-auth-gate/commit/8cadac810bd6e452f894890990812eab6a8c14d4))
+
 ## [0.25.3](https://github.com/TecFancy/dsh-auth-gate/compare/v0.25.2...v0.25.3) (2026-12-16)
 
 
