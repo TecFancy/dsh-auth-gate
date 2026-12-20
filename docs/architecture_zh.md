@@ -29,6 +29,12 @@ src/
 ├── rebridge-wiring.ts     # post-admit host-cookie rebridge hook (guard-side half: `guard/rebridge.ts`)
 ├── host-auth-wiring.ts    # route-auth model bridge: session -> owner Peer for host `required` routes,
 │                          # plus the SPA fallback auth adapter (0.2.3-alpha.2 and later)
+├── coexistence-wiring.ts  # opt-in host-session trust: gate factory + native-login entry mounting
+├── host-session-gate.ts   # HostSessionGate decorator, local-session classification and live owner-peer checks
+├── host-session-wiring.ts # connection.authentication.authenticate -> synchronous owner-session verifier
+├── native-entry-wiring.ts # prepended webserver/request checks for Token/QR exchanges and pairing entries
+├── native-cookie-response.ts # adds Secure to Token-exchange Set-Cookie values when cookieSecure is true
+├── session-domain-wiring.ts # session storage soft-wiring (opened from index.ts)
 ├── token-resolver.ts      # shared-token credential resolver (token mode)
 ├── launch-token-bridge.ts # reads dsh's launch token: post-login /?token= bridge and bootstrap comparison
 ├── cli-skill.ts           # `dsh-auth skill install`
@@ -40,7 +46,8 @@ src/
 │   │   ├── guard/         #     Gate vocabulary, webServer wrapping and deny pipeline, cross-site bounce,
 │   │   │                  #     post-admit rebridge, caller-admitted resource reads, startup self-check,
 │   │   │                  #     host route-auth rule mirror (`host-auth.ts`), entry wrappers (`wrap-routes.ts`)
-│   │   │                  #     and explicit anonymous-route delegation (`respectAnonymousRoutes`)
+│   │   │                  #     and explicit anonymous-route delegation (`respectAnonymousRoutes`),
+│   │   │                  #     plus exact native-entry matching and trigger shapes (`native-login.ts`)
 │   │   ├── http/          #     cookie / form body (+ typed `formField`) / Origin / Host / client IP / `next` /
 │   │   │                  #     login redirect / `Permissions-Policy`, plus the session-independent authCatchAll,
 │   │   │                  #     queryOf, methodNotAllowed and the launch-token bootstrap shape probe

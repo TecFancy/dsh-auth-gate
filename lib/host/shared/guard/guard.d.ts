@@ -8,7 +8,7 @@ export { GUARDED, isGuarded } from "./mark.js";
 export { denyUpgrade, guardHttp, guardUpgrade } from "./wrap-routes.js";
 export { isNavigationRequest, isProxyDeniedRequest, isPublicStaticPath, isSafeLocation, PROXY_MARKER_HEADER, PUBLIC_STATIC_PATHS, } from "./http.js";
 export type { GuardReply } from "./http.js";
-export type { GuardRequest } from "./gate.js";
+export type { GateAllowDecision, GateRequestContext, GateRouteContext, GuardRequest, } from "./gate.js";
 export type { ResourceHandler } from "./resource.js";
 export type { FallbackAuthAdapter, HostAuthPolicy, HostAuthRequest, HostAuthRule, } from "./host-auth.js";
 export type HttpHandler = (req: IncomingMessage, res: ServerResponse, peer?: unknown) => void | Promise<void>;

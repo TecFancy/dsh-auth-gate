@@ -22,13 +22,17 @@ plugin, with the mechanism behind it and the decision record that fixed it.
   endpoints. See
   [the no-isolation note](../../.agents/notes/implemented/architecture/2026-11-15-no-user-isolation.md).
 - Disabling a user stops **new** logins, and the plugin's periodic sweep revokes the
-  sessions already issued within `revokeSweepMs` (default 5 s); with `0` they stay valid
-  until they expire.
+  sessions already issued by this plugin within `revokeSweepMs` (default 5 s); with `0`
+  they stay valid until they expire. Sessions issued by the DSH host's own login
+  (when `hostSessionTrust` is enabled) are outside that sweep and are revoked only
+  through DSH device management.
 - **A CLI password change evicts sessions with a delay.** `dsh-auth user passwd` runs as a
   separate process with no session-store access: it records `password_changed_at` and the
   plugin's session sweeper revokes that user's earlier sessions within `revokeSweepMs`
   (default 5 s), or on the next plugin restart. The web surfaces (Settings self-service
-  change, an administrator's reset) revoke immediately.
+  change, an administrator's reset) revoke immediately. Sessions issued by the DSH
+  host's own login are outside this plugin's revocation; manage them in Remote
+  connection's device list.
 - **Passkey deployment prerequisites**: the RP ID is derived from `publicHost` and must be a domain (no IP,
   no port), and browsers only expose WebAuthn over HTTPS (or `http://localhost`). Plain-http intranet
   addresses, a direct `http://127.0.0.1:3080`, and the `dsh-auth-proxy` local proxy (`http://127.0.0.1:8443`)
@@ -237,7 +241,10 @@ Consequences for this gateway:
   readable through any public seam, so `/auth/bootstrap?token=…` refuses. Create
   the first user with `dsh-auth user add <name> --password-stdin` (password mode)
   or set `DSH_AUTH_TOKEN` (token mode), then sign in normally. The launch URL
-  printed by `dsh web` still works, but it only mints the host's own cookie.
+  printed by `dsh web` still works, but it only mints the host's own cookie. When the
+  opt-in native-login coexistence is enabled, that host cookie is an owner credential
+  on non-`/auth` host routes until revoked in DSH device management or the process
+  restarts.
 - **A raw shared-token `Authorization: Bearer <token>` is not admitted on host
   routes.** The host decides those before the wrapped handler runs, and the
   provider answers only for session cookies and session Bearer tokens (the shared

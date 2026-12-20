@@ -2,7 +2,15 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Duplex } from "node:stream";
 import { isAuthPath } from "../protocol/index.js";
 import { isCrossSiteDocumentNavigation, serveCrossSiteBounce } from "./cross-site-bounce.js";
-import type { AdmitHook, Gate, GateDecision, GuardKind } from "./gate.js";
+import {
+  gateAllowedPeer,
+  isGateAllow,
+  type AdmitHook,
+  type Gate,
+  type GateDecision,
+  type GateRouteContext,
+  type GuardKind,
+} from "./gate.js";
 import type {
   GuardOptions,
   HttpHandler,
@@ -62,6 +70,10 @@ function isHandlerFallback(
  * `delegated` 表示这条路由的显式 `auth: "anonymous"` 已把认证责任交还路由所有者：跳过
  * 会话门、`onAdmit`、跨站弹回与重铸，只保留代理禁行与 Peer 原样转发；`/auth` 命名空间
  * 永不委托（由本插件的门负责）。
+ *
+ * `routeContext` 只在命名的 exact/prefix 路由上提供，供门识别 DSH 的匿名登录入口；
+ * fallback 与直接调用本函数的测试不提供它，原生入口不会被误开。门返回带 Peer 的放行
+ * 时，该 Peer 取代宿主传入的 Peer 继续向下传递。
  */
 export function guardHttp(
   gate: () => Gate,
@@ -70,6 +82,7 @@ export function guardHttp(
   onAdmit?: AdmitHook,
   rebridgeHook?: AdmitRebridge,
   delegated?: boolean,
+  routeContext?: GateRouteContext,
 ): HttpHandler {
   if (isGuarded(handler)) return handler;
   const guarded = (async (req: IncomingMessage, res: ServerResponse, peer?: unknown) => {
@@ -82,8 +95,13 @@ export function guardHttp(
       await handler(req, res, peer);
       return;
     }
-    const decision = await gate().decide(req, kind, pathname);
-    if (decision === "allow") {
+    const decision = await gate().decide(req, kind, pathname, {
+      admittedPeer: peer,
+      route: routeContext,
+      socket: req.socket,
+    });
+    if (isGateAllow(decision)) {
+      const handlerPeer = gateAllowedPeer(decision, peer);
       onAdmit?.();
       if (isProxyDeniedRequest(req, pathname)) {
         writeGuardReply(res, forbiddenReply());
@@ -98,7 +116,7 @@ export function guardHttp(
         writeGuardReply(res, rebridgeReply(rebridge.location, rebridge.setCookie));
         return;
       }
-      await handler(req, res, peer);
+      await handler(req, res, handlerPeer);
       return;
     }
     writeGuardReply(res, denyReply(req, decision));
@@ -129,26 +147,37 @@ export function guardUpgrade(
     }
     let decision: GateDecision;
     try {
-      decision = await gate().decide(req, "upgrade", pathname);
+      decision = await gate().decide(req, "upgrade", pathname, {
+        admittedPeer: peer,
+        socket: req.socket,
+      });
     } catch {
       denyUpgrade(socket);
       return;
     }
-    if (decision === "allow") {
+    if (isGateAllow(decision)) {
+      const handlerPeer = gateAllowedPeer(decision, peer);
       onAdmit?.();
-      await handler(req, socket, head, peer);
+      await handler(req, socket, head, handlerPeer);
       return;
     }
-    denyUpgrade(socket);
+    if (typeof decision === "object") {
+      denyUpgrade(socket, "status" in decision.deny ? decision.deny.status : 401);
+    } else {
+      denyUpgrade(socket);
+    }
   }) as UpgradeHandler & { [GUARDED]?: true };
   guarded[GUARDED] = true;
   return guarded;
 }
 
-/** upgrade 被拒时写 401 响应行并关闭握手 socket（不进入 ws 协商）。 */
-export function denyUpgrade(socket: Duplex): void {
+/** upgrade 被拒时写状态响应行并关闭握手 socket（不进入 ws 协商）；默认 401。 */
+export function denyUpgrade(socket: Duplex, status: 401 | 403 | 503 = 401): void {
+  let reason = "Unauthorized";
+  if (status === 403) reason = "Forbidden";
+  else if (status === 503) reason = "Service Unavailable";
   socket.on("error", () => undefined);
-  socket.end("HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n");
+  socket.end(`HTTP/1.1 ${status} ${reason}\r\nConnection: close\r\n\r\n`);
 }
 
 /** 入口包装器：四类入口共用的守卫套法 + 本次 wrap 的回滚起点表。 */
@@ -181,13 +210,34 @@ export function makeEntryWrappers(
 
   const route = (incoming: WrappableRoute, kind: GuardKind = incoming.kind): WrappableRoute => {
     const delegated = respectAnonymousRoutes && incoming.auth === "anonymous";
+    const routeContext: GateRouteContext = {
+      kind: kind === "exact" ? "exact" : "prefix",
+      path: incoming.path,
+      anonymous: incoming.auth === "anonymous",
+    };
     if (isResourceRoute(incoming)) {
-      const resource = guardResource(gate, kind, incoming.resource, onAdmit, rebridge, delegated);
+      const resource = guardResource(
+        gate,
+        kind,
+        incoming.resource,
+        onAdmit,
+        rebridge,
+        delegated,
+        routeContext,
+      );
       if (resource === incoming.resource) return incoming;
       httpOrigins.set(resource, incoming);
       return { ...incoming, resource };
     }
-    const handler = guardHttp(gate, kind, incoming.handler, onAdmit, rebridge, delegated);
+    const handler = guardHttp(
+      gate,
+      kind,
+      incoming.handler,
+      onAdmit,
+      rebridge,
+      delegated,
+      routeContext,
+    );
     if (handler === incoming.handler) return incoming;
     httpOrigins.set(handler, incoming);
     return { ...incoming, handler };

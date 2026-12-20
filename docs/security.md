@@ -139,7 +139,7 @@ Rationale: [the passkey note](../.agents/notes/implemented/feature/2026-11-11-pa
 
 ## 8. The launch token opens a first-run window, not a second key
 
-dsh's launch token (the `?token=` dsh prints at startup) is trusted only while
+In the default mode (both coexistence switches off), dsh's launch token (the `?token=` dsh prints at startup) is trusted only while
 the instance is unconfigured. Once a token or a user exists, `GET /?token=...`
 goes to `/auth/bootstrap?token=...`, and that endpoint answers
 `302 /auth/login?next=%2F` without setting a cookie or admitting anything, so an
@@ -154,6 +154,14 @@ successful sign-in the launch-token bridge only turns the normal redirect into a
 relative `/?token=` hop so dsh mints its own browser cookie; the bridge
 authenticates nothing by itself, and its failure falls back to the plain
 redirect.
+
+In the opt-in coexistence mode, `hostSessionTrust: "owner"` together with
+`nativeLoginRoutes: true` changes that launch-token surface: DSH's own root
+`GET /?token=...` exchange accepts the process launch token on its own terms and
+mints a DSH browser cookie, so the Token URL is reusable until the Host
+restarts and can establish a full-owner session. The bootstrap fence above
+still describes this plugin's own `/auth/bootstrap` endpoint and the default
+mode; section 15 states the separate host-session and native-entry contract.
 
 Rationale: [the bootstrap note](../.agents/notes/implemented/feature/2026-10-26-first-run-launch-bootstrap.md).
 
@@ -243,6 +251,27 @@ for named literal `anonymous` routes:
   passes through the wrapped gate afterwards. With `respectAnonymousRoutes: true`,
   a named route that explicitly declares literal `anonymous` is delegated to its
   owner instead; fallback, function-form rules and `/auth/*` stay with the gate.
+- With the opt-in `hostSessionTrust: "owner"`, the gate also accepts a host-authenticated
+  owner `Peer` on non-`/auth` host routes when the request has no complete local session:
+  either the `Peer` the host already admitted, or the result of a synchronous
+  `connection.authentication.authenticate(request)` call. A bootstrap or restricted
+  (`password-change-only`) local session still decides first; `/auth/*` never uses a host
+  session. Only a live owner peer with an un-aborted signal is accepted; a missing host
+  capability, a thrown verifier, a 503 or an unknown shape fails closed (503 / reject). A
+  local credential present while the session store is unavailable is also a 503 rather
+  than a host fallback. The accepted Peer is forwarded to handlers, resources, fallback and
+  upgrades so host-required index renders receive it. This makes installed host providers
+  (DSH Token and Remote connection by default) an alternative full-owner login path; it is
+  a new trust direction, not a second factor.
+- With `hostSessionTrust: "owner"` and `nativeLoginRoutes: true` together, the gate opens
+  only the exact literal-`anonymous` DSH login entries and their request-event exchanges.
+  A prepended `webserver/request` listener validates the exact trigger shape, the opt-in,
+  host capability, session-store readiness, local restricted/bootstrap state, configured-
+  probe state and source authorization through `webserver/authorize` with the `anonymous`
+  policy before `next()`, so DSH Token/QR listeners and the pairing routes/script cannot
+  mint a cookie for a disabled, unconfigured or source-rejected request. It adds `Secure`
+  to Token exchange `Set-Cookie` values when `cookieSecure` is true. The switch requires
+  `hostSessionTrust: "owner"` and is mutually exclusive with `respectAnonymousRoutes`.
 
 Two limits follow from that ordering and are deliberate, not oversights. First,
 only the **fallback** seat is downgraded. A `required` exact/prefix route or
@@ -256,8 +285,8 @@ route that declares it, unless `respectAnonymousRoutes` delegates that named
 route. Second, a host
 plugin that answers inside the `webserver/request` or `webserver/upgrade`
 waterfall (before or after admission) is outside both the guard and this
-invariant; that is the host's own composition, and this plugin registers no such
-listener.
+invariant; that is the host's own composition, and this plugin registers a `webserver/request` listener only for the opt-in
+native-login pre-check described above.
 
 Rationale: [the route-auth note](../.agents/notes/implemented/architecture/2026-11-23-host-route-auth-model.md).
 
@@ -279,6 +308,20 @@ trade-off:
   `auth: "anonymous"` handler authenticates its own caller; enabling the switch
   trusts every such declaration.
 
+- **Native DSH login is a separate full-owner credential.** With
+  `hostSessionTrust: "owner"`, DSH's own providers (Token and Remote connection) are
+  admitted without the auth-gate password/TOTP/passkey. Installed host providers that
+  return owner peers are trusted without provider-provenance checks; the host decides
+  which are installed. Their sessions have their own TTL, logout and device-revocation
+  rules: auth-gate sign-out, password change, user disable and session sweeps do not
+  revoke them, and v1 has no unified current-device logout. A local restricted/bootstrap
+  session still denies the request, but does not stop a holder of an independent host
+  cookie from using it directly. `/auth/*` admin endpoints remain auth-gate-session-only.
+- **The host Token link is reusable.** The existing Copy link button copies the
+  launch-token URL, valid until the Host process restarts; QR tickets are single-use
+  (120 s) and pairing requests expire after 300 s. A valid Token URL can mint an owner
+  session; treat it like a password.
+
 Rationale: [the M3 leftovers note](../.agents/notes/implemented/simplification/2026-08-30-totp-disposition-of-m3-leftovers.md)
 covers login CSRF, rate-limit persistence and `revokeBySubject`; [the no-isolation note](../.agents/notes/implemented/architecture/2026-11-15-no-user-isolation.md)
 covers the isolation boundary; [the anonymous route delegation note](../.agents/notes/implemented/feature/2026-12-16-explicit-anonymous-route-delegation.md)
@@ -294,6 +337,7 @@ covers the delegation trust boundary.
 | Anonymous route delegation | `src/host/shared/guard/wrap-routes.ts`, `src/host/shared/guard/guard.ts` |
 | Caller-admitted peer reads | `src/host/shared/guard/resource.ts` |
 | Host route auth admits only complete sessions | `src/host-auth-wiring.ts`, `src/host/shared/guard/host-auth.ts` |
+| Native DSH login coexistence | `src/host-session-gate.ts`, `src/host-session-wiring.ts`, `src/native-entry-wiring.ts`, `src/host/shared/guard/native-login.ts` |
 | Cross-site bounce | `src/host/shared/guard/cross-site-bounce.ts` |
 | Passkey policy | `src/passkey-wiring.ts`, `src/host/features/passkey/`, `src/host/features/password/model/password-login.ts` |
 | Launch token and bootstrap | `src/host/features/bootstrap/`, `src/launch-token-bridge.ts`, `src/bootstrap-wiring.ts` |

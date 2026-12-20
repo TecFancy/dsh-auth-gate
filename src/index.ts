@@ -15,9 +15,11 @@ import { makeLaunchTokenBridge } from "./launch-token-bridge.js";
 import { makeRebridge } from "./rebridge-wiring.js";
 import { wireHostAuth } from "./host-auth-wiring.js";
 import { makeTokenResolver, DEFAULT_TOKEN_MIN_LENGTH } from "./token-resolver.js";
-import { sessionDomainSpec, SessionStore } from "./host/entities/session/index.js";
+import type { SessionStore } from "./host/entities/session/index.js";
 import { telemetryConfigFields, wireTelemetry, type TelemetryFields } from "./telemetry-wiring.js";
 import { passkeyConfigFields, wirePasskey, type PasskeyFields } from "./passkey-wiring.js";
+import { assertCoexistenceConfig, wireCoexistence } from "./coexistence-wiring.js";
+import { mountSessionDomain } from "./session-domain-wiring.js";
 
 /** 稳定 Cordis 插件名（host 组合行 id）。 */
 export const name = "dsh-auth-gate";
@@ -90,6 +92,18 @@ export interface AuthConfig extends TelemetryFields, PasskeyFields {
    * 开启即信任这些路由的声明，未声明或声明错误的端点不会被豁免。
    */
   respectAnonymousRoutes: boolean;
+  /**
+   * 宿主会话信任（默认 `"off"`）：`"owner"` 时允许宿主 `connection.authentication` 认证出的
+   * owner 会话进入非 `/auth` 的宿主路由；本地 bootstrap / 受限会话与 `/auth/*` 管理面永不被
+   * 宿主身份替代。需要 DSH 路由级鉴权模型且提供同步 `authenticate()`，能力缺失时拒绝。
+   */
+  hostSessionTrust: "off" | "owner";
+  /**
+   * 原生登录入口（默认 `false`）：精确开放 DSH 的 `/?login=qr`、`/?login=pairing`、
+   * `/?token=…` 与 `/pairing/*` 匿名入口，并放行其前置兑换。要求 `hostSessionTrust: "owner"`，
+   * 且不能与 `respectAnonymousRoutes: true` 同时开启（两条委托语义不混用）。
+   */
+  nativeLoginRoutes: boolean;
 }
 
 // 不加 `z<AuthConfig>` 断言：`.volatile()` 把字段的输出类型包成盒子，断言形式不再成立。
@@ -114,6 +128,8 @@ export const Config = z.object({
   totp: z.union([z.const("off"), z.const("optional"), z.const("required")]).default("off"),
   logoutOrder: z.natural().max(10000).default(1000),
   respectAnonymousRoutes: z.boolean().default(false),
+  hostSessionTrust: z.union([z.const("off"), z.const("owner")]).default("off"),
+  nativeLoginRoutes: z.boolean().default(false),
   ...passkeyConfigFields,
   ...telemetryConfigFields,
 });
@@ -133,74 +149,6 @@ declare module "@deepseek-ai/cordis" {
 }
 
 /**
- * 会话层软接（M1 逻辑不变）：storageDomain 缺失 → error 日志后守卫照常挂载；
- * 存在 → effect 内 open domain，就绪后把 SessionStore 挂到 auth.sessions，再通知 `onReady`
- * （首次引导的启动清扫要等这一刻）。
- *
- * 异步就绪与释放的竞态由 `closed` 旗标收口：释放之后解析出来的 domain 只关闭、不发布
- * （`auth.sessions` 不再被赋值、`onReady` 不再触发）。成功路径本身也可能抛错（`table()`
- * 或 `SessionStore` 构造），此时同样只记 error、不发布：失败必须让操作员看见，且守卫
- * 保持挂载（fail-closed：没有会话存储 = 会话通道拒绝，而不是放行）。
- */
-function mountSessionDomain(
-  ctx: Context,
-  auth: AuthService,
-  log: { error(message: unknown): void; info(message: unknown): void },
-  onReady?: (store: SessionStore) => void,
-): (() => () => Promise<void>) | undefined {
-  const storageDomain = ctx.get("storageDomain");
-  if (storageDomain === undefined) {
-    log.error(
-      "storage-domain is unavailable: session persistence is disabled (guards stay mounted)",
-    );
-    return undefined;
-  }
-  return () => {
-    let closed = false;
-    let published: SessionStore | undefined;
-    const opening = storageDomain.open(sessionDomainSpec);
-    const ready = opening.then(
-      (domain) => {
-        if (closed) {
-          void Promise.resolve(domain.close()).catch(() => undefined);
-          return;
-        }
-        try {
-          const store = new SessionStore(domain.table("sessions"));
-          published = store;
-          auth.sessions = store;
-          onReady?.(store);
-          log.info("session domain opened: dsh_auth_sessions");
-        } catch (error) {
-          log.error(
-            `session domain setup failed: ${reasonOf(error)} (every session-gated request is denied)`,
-          );
-          void Promise.resolve(domain.close()).catch(() => undefined);
-        }
-      },
-      (error: unknown) => {
-        log.error(
-          `session domain open failed: ${reasonOf(error)} (every session-gated request is denied until the plugin restarts)`,
-        );
-      },
-    );
-    return async () => {
-      closed = true;
-      await ready.catch(() => undefined);
-      // 只清自己发布的 store：插件的下一次 apply 可能已经换了新的。
-      if (published !== undefined && auth.sessions === published) auth.sessions = undefined;
-      const domain = await opening.catch(() => undefined);
-      await domain?.close();
-    };
-  };
-}
-
-/** 错误 → 单行原因（日志用）。 */
-function reasonOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
-/**
  * 硬依赖 `webServer`（G5）：缺失时**大声失败**。静默返回 = 守卫根本没挂上而进程看起来
  * 正常，这是最危险的失败形态（security.md §1：宁可启动失败，不可假放行）。
  */
@@ -216,6 +164,26 @@ function requireWebServer(
   throw new Error("dsh-auth-gate: webServer is unavailable");
 }
 
+/** 按模式建 AuthService：gate 闭包捕获 auth 自身，每次读取动态的 sessions。 */
+function makeAuthService(
+  config: Pick<AuthConfig, "mode" | "cookieName">,
+  resolveToken: (() => Promise<string | undefined>) | undefined,
+): AuthService {
+  const auth: AuthService = {
+    sessions: undefined,
+    gate:
+      config.mode === "password"
+        ? new PasswordGate({ sessions: () => auth.sessions, cookieName: config.cookieName })
+        : new TokenGate({
+            // token 模式下 makeTokenResolver 必返回函数；`??` 兜底仅类型对齐（不可达且 fail-closed）
+            resolveToken: resolveToken ?? (() => Promise.resolve(undefined)),
+            sessions: () => auth.sessions,
+            cookieName: config.cookieName,
+          }),
+  };
+  return auth;
+}
+
 /**
  * 应用 auth 门：mode 分支（token: credentials 解析器 + TokenGate；password: PasswordGate +
  * usersPath + 限速器）→ auth 服务（一步成型，sessions 访问器闭包自引用 auth）→ 软接会话层 →
@@ -223,6 +191,7 @@ function requireWebServer(
  * apply 内无 await；password 模式不访问 credentials 服务。
  */
 export function apply(ctx: Context, config: AuthConfig): void {
+  assertCoexistenceConfig(config);
   const log = ctx.logger("dsh-auth-gate");
   const server = requireWebServer(ctx, log);
   const passkey = wirePasskey({ ...config, log });
@@ -237,18 +206,7 @@ export function apply(ctx: Context, config: AuthConfig): void {
   // 重启/插件重载后在途挑战 cookie 失效（用户需重新输入密码，≤5 分钟窗口）。
   const challengeMacKey = randomBytes(32);
 
-  const auth: AuthService = {
-    sessions: undefined,
-    gate:
-      config.mode === "password"
-        ? new PasswordGate({ sessions: () => auth.sessions, cookieName: config.cookieName })
-        : new TokenGate({
-            // token 模式下 makeTokenResolver 必返回函数；`??` 兜底仅类型对齐（不可达且 fail-closed）
-            resolveToken: resolveToken ?? (() => Promise.resolve(undefined)),
-            sessions: () => auth.sessions,
-            cookieName: config.cookieName,
-          }),
-  };
+  const auth = makeAuthService(config, resolveToken);
   ctx.provide("auth", auth);
 
   // 0.2.3-alpha.2 的宿主在路由分发**之前**按路由 `auth` 策略判定：本插件的完整会话要先接成
@@ -257,6 +215,7 @@ export function apply(ctx: Context, config: AuthConfig): void {
   // Provider/适配器都不装，launch-token 桥也保持原样。
   const fallbackAuth = mountHostAuth(ctx, config, auth, log);
   const launchTokenBridge = makeLaunchTokenBridge(ctx, log);
+  const coexistence = wireCoexistence({ ctx, server, config, auth, log });
 
   const bootstrap = makeBootstrapWiring({
     ctx,
@@ -267,6 +226,7 @@ export function apply(ctx: Context, config: AuthConfig): void {
     launchTokenBridge,
     log,
   });
+  coexistence.mountNativeEntry(bootstrap.probe);
   const sessionDisposer = mountSessionDomain(ctx, auth, log, bootstrap.onSessionsReady);
   if (sessionDisposer !== undefined) ctx.effect(sessionDisposer, "dsh-auth-gate: session domain");
 
@@ -292,7 +252,7 @@ export function apply(ctx: Context, config: AuthConfig): void {
   // `requestRejection` 接缝也不存在；那一代不装重铸钩子，避免每次登录都打一条误导性告警。
   const unwrap = guard.wrapServer(
     server,
-    () => auth.gate,
+    () => coexistence.gate ?? auth.gate,
     log,
     wireTelemetry(ctx, config),
     makeRebridge(ctx, config, log),

@@ -93,6 +93,8 @@ function cfg(overrides: Partial<AuthConfig> = {}): AuthConfig {
     totp: "off",
     logoutOrder: 1000,
     respectAnonymousRoutes: false,
+    hostSessionTrust: "off",
+    nativeLoginRoutes: false,
     passkey: "off",
     passkeyRpName: "DeepSeek Harness",
     passkeyRpId: "",

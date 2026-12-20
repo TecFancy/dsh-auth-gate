@@ -6,7 +6,7 @@ import {
 } from "./host/features/password/index.js";
 import { registerAuthEndpoints, safeEqual } from "./host/features/token/index.js";
 import { type TotpReplayGuard, verifyTotpCode } from "./host/features/totp/index.js";
-import type { WrappableServer } from "./host/shared/guard/index.js";
+import { NATIVE_PAIRING_LOGIN_URL, type WrappableServer } from "./host/shared/guard/index.js";
 import { makeClientIpResolver, parseClientIpPolicy } from "./host/shared/http/index.js";
 import type { LoginRateLimiter } from "./host/shared/rate-limit/index.js";
 import type { SessionStore } from "./host/entities/session/index.js";
@@ -33,6 +33,8 @@ export interface EndpointsConfig {
   trustedProxyCidrs: string[];
   totp: "off" | "optional" | "required";
   logoutOrder: number;
+  /** 共存模式下是否显示 DSH 原生设备配对入口。 */
+  nativeLoginRoutes: boolean;
 }
 
 export interface EndpointsWiringInput {
@@ -92,7 +94,7 @@ export function makeEndpointsWiring(input: EndpointsWiringInput): () => void {
   const policy = parseClientIpPolicy(config.clientIpHeader, config.trustedProxyCidrs);
   const clientIp = makeClientIpResolver(policy, log);
   // 实例事实（不是身份事实）：两个分支都摊进端点 deps，`/auth/status` 原样透传给客户端。
-  const instanceFacts = { mode: config.mode, version: SELF_VERSION };
+  const instanceFacts = endpointFacts(config);
   // 同一个 replayGuard 单例：登录与改密共用（D22；不同实例会放过同窗重放）。
   const replayCheck = (username: string, counter: number, code: string): boolean =>
     replayGuard.checkAndRecord(username, counter, code);
@@ -162,4 +164,17 @@ export function makeEndpointsWiring(input: EndpointsWiringInput): () => void {
       log,
     }),
   });
+}
+
+/** 透传到 `/auth/status` 与登录页的实例事实（不是身份事实）。 */
+function endpointFacts(config: EndpointsConfig): {
+  readonly mode: EndpointsConfig["mode"];
+  readonly version: string;
+  readonly nativeLoginHref: string | undefined;
+} {
+  return {
+    mode: config.mode,
+    version: SELF_VERSION,
+    nativeLoginHref: config.nativeLoginRoutes ? NATIVE_PAIRING_LOGIN_URL : undefined,
+  };
 }
