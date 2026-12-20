@@ -40,6 +40,11 @@ export interface LoginPageOptions {
    * `conditionalUi` 只影响内联脚本与用户名框的 autocomplete 提示，不改变口令路径。
    */
   passkey?: PasskeyLoginOptions | undefined;
+  /**
+   * DSH 原生设备配对入口（`nativeLoginRoutes` 开启时由端点注入）：密码/token 登录卡在表单
+   * 下方显示一个站内链接；缺省时不改动任何旧页面输出。
+   */
+  nativeLoginHref?: string | undefined;
 }
 
 export interface FieldSpec {
@@ -91,6 +96,13 @@ export interface LoginCardOptions {
 /** 可选的页面片段：缺省/空串时一个字节都不注入，旧页面因此保持逐字不变。 */
 function blockHtml(value: string | undefined): string {
   return value === undefined || value === "" ? "" : `${value}\n`;
+}
+
+/** 原生登录入口链接片段；没有开关注入 href 时返回 undefined，旧页面保持逐字不变。 */
+function nativeLoginFragment(options: LoginPageOptions | undefined): string | undefined {
+  const href = options?.nativeLoginHref;
+  if (href === undefined || href === "") return undefined;
+  return `<a class="back" href="${escapeHtml(href)}">Use device pairing</a>`;
 }
 
 /** 渲染公共卡片骨架（kicker/host/错误槽/hint/表单/页脚），全部动态文本 HTML-escape。 */
@@ -200,6 +212,7 @@ export function loginPageHtml(next: string, error?: string, options?: LoginPageO
     next,
     error,
     options,
+    afterForm: nativeLoginFragment(options),
   });
 }
 
@@ -218,6 +231,12 @@ export function passwordLoginPageHtml(
   // 失败页焦点策略：用户名为空（空提交 / 手机上被 autofill 清掉）→ 焦点给用户名；
   // 否则给密码框（用户只需重敲密码，且 aria-describedby 会把错误一起读出来）。
   const focusUsername = error !== undefined && username.trim() === "";
+  const afterForm = [
+    passkey === undefined ? "" : passkeyLoginFragment(next, passkey),
+    nativeLoginFragment(options) ?? "",
+  ]
+    .filter((part) => part !== "")
+    .join("\n");
   return renderLoginCard({
     title: "Sign in - dsh-auth-gate",
     kicker: "Sign in",
@@ -252,7 +271,7 @@ export function passwordLoginPageHtml(
     options,
     script: EYE_SCRIPT + SUBMIT_SCRIPT + (passkeyEnabled ? passkeyLoginScript(conditionalUi) : ""),
     style: passkeyEnabled ? PASSKEY_STYLE : undefined,
-    afterForm: passkey === undefined ? undefined : passkeyLoginFragment(next, passkey),
+    afterForm: afterForm === "" ? undefined : afterForm,
   });
 }
 

@@ -16,10 +16,11 @@ README 里只留了短清单；这里是完整版：每条已知局限、它背�
   设置端点。见
   [不做隔离的笔记](../../.agents/notes/implemented/architecture/2026-11-15-no-user-isolation.zh.md)。
 - 禁用用户会阻止**新**登录；**已发**会话由插件周期扫描吊销（`revokeSweepMs`，默认 5 秒内生效；
-  设成 `0` 则一直有效到过期）。
+  设成 `0` 则一直有效到过期）。这条规则只覆盖本插件签发的会话；开启 `hostSessionTrust` 后由 DSH
+  宿主原生登录签发的会话不在扫描范围内，只能在 DSH 设备管理里撤销。
 - **CLI 改密会让会话延迟失效。** `dsh-auth user passwd` 是独立进程，够不到会话存储：它记录
   `password_changed_at`，插件的会话扫描器在 `revokeSweepMs`（默认 5 秒）内吊销该用户此前的会话，
-  插件下次重启时同样生效。Web 面的改密（设置面板自助改密、管理员重置）立即吊销。
+  插件下次重启时同样生效。Web 面的改密（设置面板自助改密、管理员重置）立即吊销。这里说的都是本插件会话；DSH 原生登录签发的会话不由本插件撤销。
 - **通行密钥（passkey）的部署前提**：RP ID 从 `publicHost` 派生，必须是域名（不能是 IP、不能带端口），
   且浏览器只在 HTTPS（或 `http://localhost`）下提供 WebAuthn。因此纯 http 内网地址、`http://127.0.0.1:3080`
   直连、以及 `dsh-auth-proxy` 的本地代理模式（`http://127.0.0.1:8443`）都用不了通行密钥；配置不成立时
@@ -154,7 +155,7 @@ README 里只留了短清单；这里是完整版：每条已知局限、它背�
 - **首次配置向导无法校验 launch token。** 那枚 token 没有任何公开读取接缝，所以
   `/auth/bootstrap?token=…` 一律拒绝。请用 `dsh-auth user add <name> --password-stdin`（password 模式）
   或设置 `DSH_AUTH_TOKEN`（token 模式）建立第一个凭据，再正常登录。`dsh web` 打印的启动链接仍然可用，
-  但它只铸宿主自己的 cookie。
+  但它只铸宿主自己的 cookie。开启原生登录共存后，这枚宿主 cookie 在非 `/auth` 宿主路由上就是 owner 凭据，直到在 DSH 设备管理里撤销或进程重启。
 - **裸的共享 token `Authorization: Bearer <token>` 在宿主路由上不再放行。** 宿主在包装的 handler
   之前就判完那些路由，而 Provider 只认会话 cookie 与会话 Bearer（共享 token 不是会话，且解析是异步的）。
   脚本应先通过 `POST /auth/login` 登录一次并复用会话 cookie；带 `Authorization` 的请求永远不会被降级成

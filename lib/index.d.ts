@@ -1,7 +1,7 @@
 import type { Context } from "@deepseek-ai/cordis";
 import z from "@deepseek-ai/schemastery";
 import * as guard from "./host/shared/guard/index.js";
-import { SessionStore } from "./host/entities/session/index.js";
+import type { SessionStore } from "./host/entities/session/index.js";
 import { type TelemetryFields } from "./telemetry-wiring.js";
 import { type PasskeyFields } from "./passkey-wiring.js";
 /** 稳定 Cordis 插件名（host 组合行 id）。 */
@@ -73,6 +73,18 @@ export interface AuthConfig extends TelemetryFields, PasskeyFields {
      * 开启即信任这些路由的声明，未声明或声明错误的端点不会被豁免。
      */
     respectAnonymousRoutes: boolean;
+    /**
+     * 宿主会话信任（默认 `"off"`）：`"owner"` 时允许宿主 `connection.authentication` 认证出的
+     * owner 会话进入非 `/auth` 的宿主路由；本地 bootstrap / 受限会话与 `/auth/*` 管理面永不被
+     * 宿主身份替代。需要 DSH 路由级鉴权模型且提供同步 `authenticate()`，能力缺失时拒绝。
+     */
+    hostSessionTrust: "off" | "owner";
+    /**
+     * 原生登录入口（默认 `false`）：精确开放 DSH 的 `/?login=qr`、`/?login=pairing`、
+     * `/?token=…` 与 `/pairing/*` 匿名入口，并放行其前置兑换。要求 `hostSessionTrust: "owner"`，
+     * 且不能与 `respectAnonymousRoutes: true` 同时开启（两条委托语义不混用）。
+     */
+    nativeLoginRoutes: boolean;
 }
 export declare const Config: z<Schemastery.ObjectS<NoInfer<{
     installId: z<string, string, "volatile-defined">;
@@ -97,6 +109,8 @@ export declare const Config: z<Schemastery.ObjectS<NoInfer<{
     totp: z<"required" | "off" | "optional", "required" | "off" | "optional", "defined">;
     logoutOrder: z<number, number, "defined">;
     respectAnonymousRoutes: z<boolean, boolean, "defined">;
+    hostSessionTrust: z<"off" | "owner", "off" | "owner", "defined">;
+    nativeLoginRoutes: z<boolean, boolean, "defined">;
 }>>, Schemastery.ObjectT<NoInfer<{
     installId: z<string, string, "volatile-defined">;
     telemetry: z<boolean, boolean, "defined">;
@@ -120,6 +134,8 @@ export declare const Config: z<Schemastery.ObjectS<NoInfer<{
     totp: z<"required" | "off" | "optional", "required" | "off" | "optional", "defined">;
     logoutOrder: z<number, number, "defined">;
     respectAnonymousRoutes: z<boolean, boolean, "defined">;
+    hostSessionTrust: z<"off" | "owner", "off" | "owner", "defined">;
+    nativeLoginRoutes: z<boolean, boolean, "defined">;
 }>>, "plain">;
 /** 本插件提供的 auth 服务：门（可换流/测试注入）+ 会话层。 */
 export interface AuthService {

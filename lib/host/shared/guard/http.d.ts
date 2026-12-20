@@ -55,7 +55,7 @@ export declare function rebridgeReply(location: string, setCookie?: string): Gua
 /**
  * 计算一个拒绝决策的响应模型（P2；`decision` 缺省 = 字符串 `"deny"`）：
  * - `{deny:{redirect}}` → 302 gate 给出的目标（消毒失败则退回 LOGIN_PATH）；
- * - `{deny:{status}}` → 该 401/403；
+ * - `{deny:{status}}` → 该 401/403/503；
  * - `{deny:{upgrade:true}}` → 401 兜底（正常不会落到 HTTP 面）；
  * - `"deny"`（旧门）→ 浏览器导航 302 登录页 + `next`，其余 401。
  * 一律 `cache-control: no-store`；两条 302 另加 `referrer-policy: no-referrer`：被拒的请求

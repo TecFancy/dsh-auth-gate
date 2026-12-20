@@ -1,5 +1,5 @@
 import type { Duplex } from "node:stream";
-import type { AdmitHook, Gate, GuardKind } from "./gate.js";
+import { type AdmitHook, type Gate, type GateRouteContext, type GuardKind } from "./gate.js";
 import type { GuardOptions, HttpHandler, UpgradeHandler, WrappableFallback, WrappableRoute, WrappableUpgradeRoute } from "./guard.js";
 import { type FallbackAuthAdapter } from "./host-auth.js";
 import { type AdmitRebridge } from "./rebridge.js";
@@ -21,8 +21,12 @@ import { type AdmitRebridge } from "./rebridge.js";
  * `delegated` 表示这条路由的显式 `auth: "anonymous"` 已把认证责任交还路由所有者：跳过
  * 会话门、`onAdmit`、跨站弹回与重铸，只保留代理禁行与 Peer 原样转发；`/auth` 命名空间
  * 永不委托（由本插件的门负责）。
+ *
+ * `routeContext` 只在命名的 exact/prefix 路由上提供，供门识别 DSH 的匿名登录入口；
+ * fallback 与直接调用本函数的测试不提供它，原生入口不会被误开。门返回带 Peer 的放行
+ * 时，该 Peer 取代宿主传入的 Peer 继续向下传递。
  */
-export declare function guardHttp(gate: () => Gate, kind: GuardKind, handler: HttpHandler, onAdmit?: AdmitHook, rebridgeHook?: AdmitRebridge, delegated?: boolean): HttpHandler;
+export declare function guardHttp(gate: () => Gate, kind: GuardKind, handler: HttpHandler, onAdmit?: AdmitHook, rebridgeHook?: AdmitRebridge, delegated?: boolean, routeContext?: GateRouteContext): HttpHandler;
 /**
  * 给一个 upgrade handler 套守卫。**任何**非 allow 决策（含 `{deny:{upgrade:true}}`）
  * 都在 ws 协商前直接拒握手，不进入原 handler，也不为 socket 附加任何监听器。
@@ -31,8 +35,8 @@ export declare function guardHttp(gate: () => Gate, kind: GuardKind, handler: Ht
  * `delegated` 跳过会话门并直接交还原 handler（`/auth` 命名空间除外）。
  */
 export declare function guardUpgrade(gate: () => Gate, handler: UpgradeHandler, onAdmit?: AdmitHook, delegated?: boolean): UpgradeHandler;
-/** upgrade 被拒时写 401 响应行并关闭握手 socket（不进入 ws 协商）。 */
-export declare function denyUpgrade(socket: Duplex): void;
+/** upgrade 被拒时写状态响应行并关闭握手 socket（不进入 ws 协商）；默认 401。 */
+export declare function denyUpgrade(socket: Duplex, status?: 401 | 403 | 503): void;
 /** 入口包装器：四类入口共用的守卫套法 + 本次 wrap 的回滚起点表。 */
 export interface EntryWrappers {
     readonly route: (route: WrappableRoute, kind?: GuardKind) => WrappableRoute;

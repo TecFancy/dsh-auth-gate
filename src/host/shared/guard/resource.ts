@@ -1,4 +1,14 @@
-import type { AdmitHook, Gate, GuardKind, GuardRequest } from "./gate.js";
+import {
+  gateAllowedPeer,
+  isGateAllow,
+  type AdmitHook,
+  type Gate,
+  type GateAllowDecision,
+  type GateDeny,
+  type GateRouteContext,
+  type GuardKind,
+  type GuardRequest,
+} from "./gate.js";
 import { isAuthPath } from "../protocol/index.js";
 import { crossSiteBounceResponse, isCrossSiteDocumentNavigation } from "./cross-site-bounce.js";
 import {
@@ -30,6 +40,48 @@ export function toGuardRequest(request: Request): GuardRequest {
   return { url: request.url, method: request.method, headers };
 }
 
+function pathnameOf(request: Request): string | undefined {
+  try {
+    return new URL(request.url, "http://x").pathname;
+  } catch {
+    return undefined;
+  }
+}
+
+interface AllowedResourceInput {
+  readonly request: Request;
+  readonly req: GuardRequest;
+  readonly kind: GuardKind;
+  readonly pathname: string;
+  readonly peer: unknown;
+  readonly decision: "allow" | GateAllowDecision;
+  readonly resource: ResourceHandler;
+  readonly onAdmit?: AdmitHook | undefined;
+  readonly rebridgeHook?: AdmitRebridge | undefined;
+}
+
+async function runAllowedResource(input: AllowedResourceInput): Promise<Response> {
+  const handlerPeer = gateAllowedPeer(input.decision, input.peer);
+  input.onAdmit?.();
+  if (isProxyDeniedRequest(input.req, input.pathname)) {
+    return guardReplyToResponse(forbiddenReply());
+  }
+  if (isCrossSiteDocumentNavigation(input.req)) return crossSiteBounceResponse();
+  const rebridge = rebridgeDecision(input.rebridgeHook, input.req, input.kind, input.pathname);
+  if (rebridge !== undefined) {
+    const reply = rebridgeReply(rebridge.location, rebridge.setCookie);
+    if (input.request.method === "HEAD") reply.body = null;
+    return guardReplyToResponse(reply);
+  }
+  return input.resource(input.request, handlerPeer);
+}
+
+function deniedResource(request: Request, req: GuardRequest, decision: GateDeny): Response {
+  const reply = denyReply(req, decision);
+  if (request.method === "HEAD") reply.body = null;
+  return guardReplyToResponse(reply);
+}
+
 /**
  * 给一条 resource 路由套守卫。已守卫（幂等）则原样返回。
  *
@@ -57,6 +109,9 @@ export function toGuardRequest(request: Request): GuardRequest {
  *
  * `delegated` 表示路由显式声明 `auth: "anonymous"` 且已开启尊重选项：跳过会话门、`onAdmit`、
  * 跨站弹回与重铸，只保留 URL 校验与代理禁行；`/auth` 命名空间永不委托。
+ *
+ * `routeContext` 只在命名路由上提供，供门识别 DSH 的匿名登录入口；fallback 不提供它，
+ * 原生入口不会被误开。门返回带 Peer 的放行时，该 Peer 取代宿主传入的 Peer 继续向下传递。
  */
 export function guardResource(
   gate: () => Gate,
@@ -65,15 +120,12 @@ export function guardResource(
   onAdmit?: AdmitHook,
   rebridgeHook?: AdmitRebridge,
   delegated?: boolean,
+  routeContext?: GateRouteContext,
 ): ResourceHandler {
   if (isGuarded(resource)) return resource;
   const guarded = (async (request: Request, peer?: unknown): Promise<Response> => {
-    let pathname: string;
-    try {
-      pathname = new URL(request.url, "http://x").pathname;
-    } catch {
-      return guardReplyToResponse(badRequestReply());
-    }
+    const pathname = pathnameOf(request);
+    if (pathname === undefined) return guardReplyToResponse(badRequestReply());
     // 进程内 peer 读由调用方构造裸 Request（无请求头），门不再判定（细则见上方文档注释）。
     if (peer !== undefined && request.headers.keys().next().done === true) {
       return resource(request, peer);
@@ -85,26 +137,25 @@ export function guardResource(
       }
       return resource(request, peer);
     }
-    const decision = await gate().decide(req, kind, pathname);
-    if (decision === "allow") {
-      onAdmit?.();
-      if (isProxyDeniedRequest(req, pathname)) {
-        return guardReplyToResponse(forbiddenReply());
-      }
-      if (isCrossSiteDocumentNavigation(req)) {
-        return crossSiteBounceResponse();
-      }
-      const rebridge = rebridgeDecision(rebridgeHook, req, kind, pathname);
-      if (rebridge !== undefined) {
-        const reply = rebridgeReply(rebridge.location, rebridge.setCookie);
-        if (request.method === "HEAD") reply.body = null;
-        return guardReplyToResponse(reply);
-      }
-      return resource(request, peer);
+    const decision = await gate().decide(req, kind, pathname, {
+      admittedPeer: peer,
+      route: routeContext,
+      signal: request.signal,
+    });
+    if (isGateAllow(decision)) {
+      return runAllowedResource({
+        request,
+        req,
+        kind,
+        pathname,
+        peer,
+        decision,
+        resource,
+        onAdmit,
+        rebridgeHook,
+      });
     }
-    const reply = denyReply(req, decision);
-    if (request.method === "HEAD") reply.body = null;
-    return guardReplyToResponse(reply);
+    return deniedResource(request, req, decision);
   }) as ResourceHandler & { [GUARDED]?: true };
   guarded[GUARDED] = true;
   return guarded;

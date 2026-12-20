@@ -130,6 +130,8 @@ export interface PasswordEndpointsDeps extends PasswordLoginDeps {
   mode?: AuthMode | undefined;
   /** 本包版本号（root 注入）：透传 `/auth/status`，空串不写该键。 */
   version?: string | undefined;
+  /** 共存模式下 DSH 原生设备配对入口的站内链接；缺省不渲染。 */
+  nativeLoginHref?: string | undefined;
   /**
    * `passkey: "required"` 但 WebAuthn 配置不成立时的固定原因（`PasskeyDisabledReason`），
    * 只用于诊断卡文案。`passwordLoginDisabled` 为 true 且 `passkey` 入口不可用时才读它。
@@ -273,7 +275,14 @@ function renderLoginPage(
     return;
   }
   if (resetStage) {
-    res.end(passwordLoginPageHtml(next, undefined, { host, notice, passkey: passkeyOf(deps) }));
+    res.end(
+      passwordLoginPageHtml(next, undefined, {
+        host,
+        notice,
+        passkey: passkeyOf(deps),
+        nativeLoginHref: deps.nativeLoginHref,
+      }),
+    );
     return;
   }
   // M4 T6：合法挑战 cookie → 渲染 TOTP 挑战页；否则密码页。
@@ -291,7 +300,12 @@ function renderLoginPage(
           who: challenge,
           resetHref: loginPath(next, "password"),
         })
-      : passwordLoginPageHtml(next, undefined, { host, notice, passkey: passkeyOf(deps) }),
+      : passwordLoginPageHtml(next, undefined, {
+          host,
+          notice,
+          passkey: passkeyOf(deps),
+          nativeLoginHref: deps.nativeLoginHref,
+        }),
   );
 }
 

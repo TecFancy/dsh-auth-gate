@@ -1,4 +1,4 @@
-import type { AdmitHook, Gate, GuardKind, GuardRequest } from "./gate.js";
+import { type AdmitHook, type Gate, type GateRouteContext, type GuardKind, type GuardRequest } from "./gate.js";
 import { type AdmitRebridge } from "./rebridge.js";
 /**
  * Fetch 形态的 resource 路由处理函数（DSH 0.2.2 起 `webServer.register` 支持）。
@@ -37,5 +37,8 @@ export declare function toGuardRequest(request: Request): GuardRequest;
  *
  * `delegated` 表示路由显式声明 `auth: "anonymous"` 且已开启尊重选项：跳过会话门、`onAdmit`、
  * 跨站弹回与重铸，只保留 URL 校验与代理禁行；`/auth` 命名空间永不委托。
+ *
+ * `routeContext` 只在命名路由上提供，供门识别 DSH 的匿名登录入口；fallback 不提供它，
+ * 原生入口不会被误开。门返回带 Peer 的放行时，该 Peer 取代宿主传入的 Peer 继续向下传递。
  */
-export declare function guardResource(gate: () => Gate, kind: GuardKind, resource: ResourceHandler, onAdmit?: AdmitHook, rebridgeHook?: AdmitRebridge, delegated?: boolean): ResourceHandler;
+export declare function guardResource(gate: () => Gate, kind: GuardKind, resource: ResourceHandler, onAdmit?: AdmitHook, rebridgeHook?: AdmitRebridge, delegated?: boolean, routeContext?: GateRouteContext): ResourceHandler;
