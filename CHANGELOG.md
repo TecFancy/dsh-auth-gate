@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.26.1](https://github.com/TecFancy/dsh-auth-gate/compare/v0.26.0...v0.26.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **ui:** clarify native-login pairing and sign-out guidance ([#183](https://github.com/TecFancy/dsh-auth-gate/issues/183)) ([4f16f23](https://github.com/TecFancy/dsh-auth-gate/commit/4f16f23143460c24f01d990edfd1c94926695dd4))
+
 ## [0.26.0](https://github.com/TecFancy/dsh-auth-gate/compare/v0.25.3...v0.26.0) (2026-12-20)
 
 
