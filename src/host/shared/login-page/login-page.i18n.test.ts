@@ -142,13 +142,21 @@ describe("Chinese login cards: passkey, TOTP and diagnostics", () => {
   });
 
   it("localizes the unusable-configuration diagnosis while keeping the reason verbatim", () => {
-    const html = passkeyOnlyUnavailablePageHtml("origin-invalid", { language: "zh" });
+    const html = passkeyOnlyUnavailablePageHtml("origin-invalid", { language: "zh" }, "/dash");
     expect(html).toContain('<html lang="zh-CN">');
     expect(html).toContain("本实例要求使用通行密钥，但通行密钥登录当前不可用。");
     expect(html).toContain("origin-invalid");
     expect(html).toContain("通行密钥配置不可用（origin-invalid）");
     expect(html).toContain("或将 passkey 改回 &quot;optional&quot;");
     expect(html).not.toContain("Passkey configuration is unusable");
+    expect(html).toContain('href="/auth/login?next=%2Fdash&amp;lang=en"');
+    expect(html).toContain(
+      '<a href="/auth/login?next=%2Fdash&amp;lang=zh" lang="zh" hreflang="zh" aria-current="true">中文</a>',
+    );
+    expect(html).not.toContain('href="/auth/login?next=%2F&amp;lang=en"');
+    expect(passkeyOnlyUnavailablePageHtml("origin-invalid")).toContain(
+      'href="/auth/login?next=%2F&amp;lang=zh"',
+    );
   });
 
   it("escapes dynamic values on Chinese cards and never injects a hostile next", () => {

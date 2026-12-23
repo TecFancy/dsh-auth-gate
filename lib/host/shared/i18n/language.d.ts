@@ -19,9 +19,13 @@ export declare function languageFromCookieHeader(cookieHeader: string | undefine
  * Parse an `Accept-Language` header into a supported language.
  *
  * Pure and never throws. Comma-separated ranges; tags are lowercased; `zh`/`zh-*`
- * map to `zh`, `en`/`en-*` to `en`; `*`, unknown tags, invalid/out-of-range `q`
- * and `q=0` are dropped; missing `q` is 1. The highest `q` among supported languages
- * wins, ties go to the range that appeared first, and no match falls back to `en`.
+ * map to `zh`, `en`/`en-*` to `en`; `*`, unknown tags, malformed `q` parameters
+ * and `q=0` are dropped. A `q` value follows the RFC qvalue grammar strictly:
+ * `0` / `0.x` (up to 3 digits) / `1` / `1.0` (up to 3 zeros); a bare `q` without
+ * `=`, an empty value, `1.1`, `0.1234`, `0x1`, `1e0` and `+1` are malformed and
+ * drop that range. A range with no `q` parameter defaults to 1. The highest `q` among
+ * supported languages wins, ties go to the range that appeared first, and no match
+ * falls back to `en`.
  */
 export declare function parseAcceptLanguage(header: string | undefined): Language;
 /** Request shape needed for language resolution; `IncomingMessage` satisfies it. */

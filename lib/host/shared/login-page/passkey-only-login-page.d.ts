@@ -7,7 +7,7 @@ export declare const PASSKEY_ONLY_NOSCRIPT: string;
 export declare const PASSKEY_ONLY_ERROR_TEXT: string;
 /** 浏览器不支持 WebAuthn 时的说明（脚本特性检测失败后由 `<noscript>` 之外的静态块承担）。 */
 export declare const PASSKEY_ONLY_UNSUPPORTED: string;
-export declare function passkeyOnlyUnavailablePageHtml(reason: string, options?: LoginPageOptions): string;
+export declare function passkeyOnlyUnavailablePageHtml(reason: string, options?: LoginPageOptions, next?: string): string;
 /**
  * passkey-only 登录卡：提示 + 隐藏按钮 + `<noscript>` + 固定错误槽 + 隐藏表单。
  *

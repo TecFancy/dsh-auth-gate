@@ -185,4 +185,27 @@ describe("passkey-only cards in Chinese", () => {
     expect(brokenRes.body).toContain("密码登录仍处于禁用状态");
     expect(brokenRes.body).not.toContain("Passkey configuration is unusable");
   });
+
+  it("keeps a non-root next on the unusable-configuration diagnostic across the switch", async () => {
+    const harness = makeHarness();
+    harness.deps.passwordLoginDisabled = true;
+    harness.deps.passkey = () => ({ enabled: false, conditionalUi: false });
+    harness.deps.passkeyDisabledReason = "origin-invalid";
+    const switched = await login(harness, {
+      url: "/auth/login?next=%2Fdash&lang=en",
+      acceptLanguage: "zh-CN",
+    });
+    expect(switched.status).toBe(302);
+    expect(switched.headers["location"]).toBe("/auth/login?next=%2Fdash");
+    expect(switched.headers["set-cookie"]).toContain("dsh_auth_lang=en;");
+    const page = await login(harness, {
+      url: "/auth/login?next=%2Fdash",
+      cookie: "dsh_auth_lang=zh",
+    });
+    expect(page.status).toBe(200);
+    expect(page.body).toContain("通行密钥配置不可用（origin-invalid）");
+    expect(page.body).toContain('href="/auth/login?next=%2Fdash&amp;lang=en"');
+    expect(page.body).toContain('href="/auth/login?next=%2Fdash&amp;lang=zh"');
+    expect(page.body).not.toContain('href="/auth/login?next=%2F&amp;lang=en"');
+  });
 });

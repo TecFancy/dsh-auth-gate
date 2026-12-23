@@ -46,9 +46,13 @@ export function languageFromCookieHeader(
  * Parse an `Accept-Language` header into a supported language.
  *
  * Pure and never throws. Comma-separated ranges; tags are lowercased; `zh`/`zh-*`
- * map to `zh`, `en`/`en-*` to `en`; `*`, unknown tags, invalid/out-of-range `q`
- * and `q=0` are dropped; missing `q` is 1. The highest `q` among supported languages
- * wins, ties go to the range that appeared first, and no match falls back to `en`.
+ * map to `zh`, `en`/`en-*` to `en`; `*`, unknown tags, malformed `q` parameters
+ * and `q=0` are dropped. A `q` value follows the RFC qvalue grammar strictly:
+ * `0` / `0.x` (up to 3 digits) / `1` / `1.0` (up to 3 zeros); a bare `q` without
+ * `=`, an empty value, `1.1`, `0.1234`, `0x1`, `1e0` and `+1` are malformed and
+ * drop that range. A range with no `q` parameter defaults to 1. The highest `q` among
+ * supported languages wins, ties go to the range that appeared first, and no match
+ * falls back to `en`.
  */
 export function parseAcceptLanguage(header: string | undefined): Language {
   if (header === undefined || header.trim() === "") return DEFAULT_LANGUAGE;
@@ -75,20 +79,27 @@ function languageOfTag(tag: string): Language | undefined {
   return undefined;
 }
 
+/** RFC 9110 qvalue: 0 / 0.x (max 3 digits) / 1 / 1.0 (max 3 zeros). */
+const QVALUE = /^(?:0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/;
+
 function qualityOf(parameters: readonly string[]): number | undefined {
   let raw: string | undefined;
   for (const parameter of parameters) {
     const eq = parameter.indexOf("=");
-    if (eq === -1) continue;
+    if (eq === -1) {
+      // A bare `q` (or `q;...`) is a malformed q parameter, not a missing one:
+      // drop the whole range instead of treating it as the default weight 1.
+      if (parameter.trim().toLowerCase() === "q") return undefined;
+      continue;
+    }
     if (parameter.slice(0, eq).trim().toLowerCase() !== "q") continue;
     raw = parameter.slice(eq + 1).trim();
     break;
   }
   if (raw === undefined) return 1;
-  if (raw === "") return undefined;
+  if (!QVALUE.test(raw)) return undefined;
   const quality = Number(raw);
-  if (!Number.isFinite(quality) || quality <= 0 || quality > 1) return undefined;
-  return quality;
+  return quality > 0 ? quality : undefined;
 }
 
 /** Request shape needed for language resolution; `IncomingMessage` satisfies it. */

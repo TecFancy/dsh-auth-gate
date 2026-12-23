@@ -133,7 +133,7 @@ function passkeyOnlyPageHtml(
     ...(resetStage ? { stage: "password" as const } : {}),
   };
   if (passkeyOf(deps)?.enabled === true) return passkeyOnlyLoginPageHtml(next, undefined, options);
-  return passkeyOnlyUnavailablePageHtml(deps.passkeyDisabledReason ?? "unavailable", options);
+  return passkeyOnlyUnavailablePageHtml(deps.passkeyDisabledReason ?? "unavailable", options, next);
 }
 
 /** 登录页 passkey 入口的当前值（每次渲染现取，条件 UI 开关可运行时改写）。 */

@@ -20,7 +20,9 @@ token 结果页以及 `/auth/password` 自助改密页。DSH 原生「连接到�
   > 语言 cookie > `Accept-Language` > 英文。POST 忽略 `?lang=`，只按 cookie 再
   `Accept-Language` 解析；非法值直接忽略并正常渲染。`Accept-Language` 由纯函数解析且不抛异常：
   逗号分隔、标签转小写，`zh`/`zh-*` 归 `zh`，`en`/`en-*` 归 `en`，忽略 `*`；缺省
-  `q` 为 1，`q=0`、非法或越界丢弃；支持语言中 `q` 最大者胜出，同 `q` 取请求头中先出现者。
+  `q` 为 1；出现 `q` 时必须严格符合 RFC qvalue 语法（`0`、最多 3 位小数的 `0.x`、`1`、最多 3 位
+  零的 `1.0`）：没有等号的裸 `q`、空值、十六进制/指数/带符号/超精度/越界值以及 `q=0` 都丢弃该
+  range；支持语言中 `q` 最大者胜出，同 `q` 取请求头中先出现者。
 - 偏好 cookie 名为 `<cookieName>_lang`：默认 `cookieName` 下即 `dsh_auth_lang`，追加后缀
   保证它永远不会等于会话 cookie（配置 `cookieName: "dsh_auth_lang"` 时会得到
   `dsh_auth_lang_lang`）。值只有 `zh` 或 `en`，属性复用共享的 `buildCookie`

@@ -38,7 +38,11 @@ function languageOf(options: LoginPageOptions | undefined): Language {
   return options?.language ?? DEFAULT_LANGUAGE;
 }
 
-export function passkeyOnlyUnavailablePageHtml(reason: string, options?: LoginPageOptions): string {
+export function passkeyOnlyUnavailablePageHtml(
+  reason: string,
+  options?: LoginPageOptions,
+  next = "/",
+): string {
   const language = languageOf(options);
   const copy = copyFor(language);
   return renderLoginCard({
@@ -47,7 +51,7 @@ export function passkeyOnlyUnavailablePageHtml(reason: string, options?: LoginPa
     hint: copy["passkey.unavailableHint"],
     fields: [],
     submitLabel: "",
-    next: "/",
+    next,
     form: false,
     error: formatCopy(copy["passkey.unavailableError"], { reason }),
     options,
