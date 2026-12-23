@@ -13,6 +13,7 @@ import { PasskeyCounterStore, type PasskeyLoginSettings } from "../model/passkey
 /** finish 端点需要的依赖子集（`PasskeyLoginDeps` 在此基础上只多一个 `register`）。 */
 export interface PasskeyLoginFinishDeps {
     readonly sessions: () => SessionStore | undefined;
+    readonly cookieName: string;
     readonly cookieSecure: boolean;
     readonly ceremony: CeremonyStore;
     /** 验签成功后同步记内存、异步节流写盘；与凭据列表共用同一实例。 */

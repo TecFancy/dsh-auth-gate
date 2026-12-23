@@ -327,6 +327,20 @@ covers login CSRF, rate-limit persistence and `revokeBySubject`; [the no-isolati
 covers the isolation boundary; [the anonymous route delegation note](../.agents/notes/implemented/feature/2026-12-16-explicit-anonymous-route-delegation.md)
 covers the delegation trust boundary.
 
+## 17. The language preference cookie is not a credential
+
+The server-rendered pages resolve a display language from a valid `?lang=`, the
+`<cookieName>_lang` cookie, `Accept-Language` or English, and persist an explicit choice
+in a one-year `HttpOnly`/`SameSite=Lax` cookie (`Secure` when `cookieSecure` is true).
+That cookie carries only `zh` or `en` and is read only by the page renderers: the gate,
+session lookup, TOTP challenge and passkey policy never consult it. A `?lang=` GET answers
+a `302` to a canonical URL rebuilt from protocol path constants and validated whitelist
+parameters, never from the raw `req.url`, and it does not clear a challenge cookie or
+change authentication order; the redirected canonical GET runs the existing challenge
+logic. Invalid language values are ignored and write nothing.
+
+Rationale: [the bilingual pages note](../.agents/notes/implemented/feature/2026-12-23-login-page-bilingual.md).
+
 ## Where the enforcement lives
 
 | Invariant | Enforced by |
@@ -348,6 +362,7 @@ covers the delegation trust boundary.
 | scrypt | `src/host/features/password/lib/password.ts` |
 | Example domain | `pnpm run lint:no-emdash` is unrelated; the rule is review-enforced plus `docs:check` |
 | Build parity | `.github/workflows/ci.yml` |
+| Display-only language cookie | `src/host/shared/i18n/` and the page renderers; never the guard or session |
 
 The real-entry-path coverage evidence for a given release lives under
 `docs/history/evidence/entry-coverage-*.md`.

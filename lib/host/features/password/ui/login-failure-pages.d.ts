@@ -1,23 +1,24 @@
 /**
  * 登录失败页渲染（D20）：把「错凭据 / 锁定」两类失败从 `text/plain` 裸文本改为登录卡片
- * HTML（error slot），让浏览器表单能看见错误而不是落进空白页。状态码保持 401 / 429 不变
- * （P9/P14），文案只允许常量或由 `retry-after` 整数生成的模板，绝不读 query、绝不反射
- * 请求文本（防开放重定向式任意文案）。
+ * HTML（error slot），让浏览器表单能看见错误而不是落进空白页。状态码保持 401 / 429 / 403
+ * 不变（P9/P14），文案只允许字典常量或由 `retry-after` 整数生成的模板，绝不读 query、
+ * 绝不反射请求文本（防开放重定向式任意文案）。
  */
 import type { ServerResponse } from "node:http";
+import { type Language } from "../../../shared/i18n/index.js";
 /** 未知用户 / 错口令 / 禁用三态共用的唯一常量（P9 反枚举）。 */
-export declare const INVALID_CREDENTIALS = "Invalid username or password.";
+export declare const INVALID_CREDENTIALS: string;
 /**
  * 口令登录被策略关闭时的唯一常量（`passkey: "required"`）。不复用 `INVALID_CREDENTIALS`：
  * 这里凭据可能完全正确，说「用户名或密码错」会把用户引向改密码这条死路。
  */
-export declare const PASSKEY_ONLY_DISABLED_TEXT = "This instance requires a passkey. Password sign-in is disabled.";
+export declare const PASSKEY_ONLY_DISABLED_TEXT: string;
 /**
  * TOTP 第二段拒绝的唯一常量（D21）：错码、重放码、账号已无 secret 三态共用。
  * 不复用 `INVALID_CREDENTIALS`：走到这一步口令是对的，说「用户名或密码错」会指向错误的
  * 手因；也不能细分重放/过期/漂移，否则等于给攻击者一个反馈探针。
  */
-export declare const INVALID_TOTP_CODE = "Invalid or expired code.";
+export declare const INVALID_TOTP_CODE: string;
 export interface FailurePageContext {
     /** 反钓鱼身份块 host（D14）。 */
     host: string;
@@ -27,6 +28,8 @@ export interface FailurePageContext {
     username: string;
     /** 共存模式下 DSH 原生设备配对入口（仅最外层登录卡使用；TOTP 挑战页保持不放）。 */
     nativeLoginHref?: string | undefined;
+    /** 本次请求解析出的展示语言；缺省英文。 */
+    language?: Language | undefined;
 }
 /** 401 错凭据：HTML 卡片 + error slot（用户名回填、密码必然为空）。 */
 export declare function sendInvalidCredentials(res: ServerResponse, ctx: FailurePageContext): void;
@@ -44,4 +47,5 @@ export declare function sendPasswordLoginDisabled(res: ServerResponse, ctx: {
     host: string;
     next: string;
     nativeLoginHref?: string | undefined;
+    language?: Language | undefined;
 }): void;

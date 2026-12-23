@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { type SessionStore } from "../../../entities/session/index.js";
+import { type Language } from "../../../shared/i18n/index.js";
 import { type PasswordChangeErrorBody } from "../../../shared/protocol/index.js";
 /**
  * 改密端点（`/auth/password`）的 SSR 页面与响应整形（P2 §1/§3/§6）。
@@ -18,6 +19,7 @@ import { type PasswordChangeErrorBody } from "../../../shared/protocol/index.js"
 export interface PasswordChangePageDeps {
     sessions: () => SessionStore | undefined;
     cookieName: string;
+    cookieSecure: boolean;
 }
 /** 改密响应写出需要的 deps 子集（清 cookie 用）。 */
 export interface ChangeResponseDeps {
@@ -29,7 +31,7 @@ export interface ChangeResponseDeps {
  * 而非 JSON；`current/password/confirm/code` 四字段**无一回填 value**（hidden 的
  * nav 是契约要求，属唯一例外）。无 `<script>`，页面不依赖任何 JS 也能提交。
  */
-export declare function passwordChangePageHtml(notice: string | undefined): string;
+export declare function passwordChangePageHtml(notice: string | undefined, language?: Language): string;
 /**
  * `GET /auth/password`：有会话（full 或 restricted）→ 200 自足表单；
  * 未认证 → `302 /auth/login?next=/auth/password`（唯一语义：不渲染登录页、不 401，

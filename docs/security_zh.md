@@ -170,6 +170,17 @@ exact/prefix 路由与 upgrade（宿主的 `/api`、remote-stream mux，以及�
 解释隔离边界；[匿名路由委托笔记](../.agents/notes/implemented/feature/2026-12-16-explicit-anonymous-route-delegation.zh.md)
 解释委托的信任边界。
 
+## 17. 语言偏好 cookie 不是凭证
+
+服务端渲染页面按合法的 `?lang=`、`<cookieName>_lang` cookie、`Accept-Language` 或英文解析
+展示语言，并把显式选择持久化成一枚有效期为一年、`HttpOnly`/`SameSite=Lax` 的 cookie
+（`cookieSecure` 为 true 时加 `Secure`）。这枚 cookie 只存 `zh` 或 `en`，且只被页面渲染器读取：
+门、会话查找、TOTP 挑战与通行密钥策略从不读取它。带 `?lang=` 的 GET 返回 `302`，跳到由协议
+路径常量与校验后的白名单参数重建的规范 URL，绝不使用原始 `req.url`；它不清挑战 cookie、不改变
+鉴权顺序，重定向后的规范 GET 才执行既有的挑战逻辑。非法语言值被忽略且不写入任何东西。
+
+依据：[双语文案笔记](../.agents/notes/implemented/feature/2026-12-23-login-page-bilingual.zh.md)。
+
 ## 执行位置
 
 | 不变量 | 由谁执行 |
@@ -191,5 +202,6 @@ exact/prefix 路由与 upgrade（宿主的 `/api`、remote-stream mux，以及�
 | scrypt | `src/host/features/password/lib/password.ts` |
 | 示例域名 | 评审执行，加上 `docs:check` |
 | 构建一致性 | `.github/workflows/ci.yml` |
+| 仅展示用的语言 cookie | `src/host/shared/i18n/` 与页面渲染器；守卫与会话从不读取 |
 
 某个版本的入口覆盖证据在 `docs/history/evidence/entry-coverage-*.md`。
