@@ -26,8 +26,9 @@ server-rendered surface owned by this plugin:
   function: comma-separated, lowercased tags, `zh`/`zh-*` to `zh`, `en`/`en-*` to
   `en`, `*` ignored, missing `q` is 1, and a present `q` must match the RFC qvalue
   grammar (`0`, `0.x` with at most 3 digits, `1`, `1.0` with at most 3 zeros): a bare
-  `q` without `=`, an empty/hex/exponent/signed/over-precise/out-of-range value and
-  `q=0` drop the range; the highest `q` among supported languages wins and ties keep
+  `q` without `=`, an empty/hex/exponent/signed/over-precise/out-of-range value, a
+  repeated `q` parameter (regardless of either value) and `q=0` drop the range; other
+  parameters are ignored. The highest `q` among supported languages wins and ties keep
   header order.
 - The preference cookie is `<cookieName>_lang`: `dsh_auth_lang` under the default
   `cookieName`, and appending the suffix guarantees it never equals the session cookie

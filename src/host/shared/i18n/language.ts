@@ -46,13 +46,14 @@ export function languageFromCookieHeader(
  * Parse an `Accept-Language` header into a supported language.
  *
  * Pure and never throws. Comma-separated ranges; tags are lowercased; `zh`/`zh-*`
- * map to `zh`, `en`/`en-*` to `en`; `*`, unknown tags, malformed `q` parameters
- * and `q=0` are dropped. A `q` value follows the RFC qvalue grammar strictly:
- * `0` / `0.x` (up to 3 digits) / `1` / `1.0` (up to 3 zeros); a bare `q` without
- * `=`, an empty value, `1.1`, `0.1234`, `0x1`, `1e0` and `+1` are malformed and
- * drop that range. A range with no `q` parameter defaults to 1. The highest `q` among
- * supported languages wins, ties go to the range that appeared first, and no match
- * falls back to `en`.
+ * map to `zh`, `en`/`en-*` to `en`; `*`, unknown tags, malformed `q` parameters,
+ * repeated `q` parameters and `q=0` are dropped. A `q` value follows the RFC
+ * qvalue grammar strictly: `0` / `0.x` (up to 3 digits) / `1` / `1.0` (up to 3
+ * zeros); a bare `q` without `=`, an empty value, `1.1`, `0.1234`, `0x1`, `1e0`
+ * and `+1` are malformed and drop that range. A range with no `q` parameter
+ * defaults to 1; other parameters are ignored. The highest `q` among supported
+ * languages wins, ties go to the range that appeared first, and no match falls back
+ * to `en`.
  */
 export function parseAcceptLanguage(header: string | undefined): Language {
   if (header === undefined || header.trim() === "") return DEFAULT_LANGUAGE;
@@ -93,11 +94,13 @@ function qualityOf(parameters: readonly string[]): number | undefined {
       continue;
     }
     if (parameter.slice(0, eq).trim().toLowerCase() !== "q") continue;
+    // Scan every parameter: a repeated q is rejected regardless of either value,
+    // and a later malformed q must not be hidden behind an earlier valid one.
+    if (raw !== undefined) return undefined;
     raw = parameter.slice(eq + 1).trim();
-    break;
+    if (!QVALUE.test(raw)) return undefined;
   }
   if (raw === undefined) return 1;
-  if (!QVALUE.test(raw)) return undefined;
   const quality = Number(raw);
   return quality > 0 ? quality : undefined;
 }
