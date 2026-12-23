@@ -188,12 +188,32 @@ _读凭据的同时还能联网_。这是披露，不是判决；对本插件来
 
 ## 效果预览
 
-本节的截图统一使用**英文界面**：插件自己的面板跟随 GUI 语言，服务端渲染的页面在任何语言下都是
-英文，两版 README 因此共用同一套图。
+除非另有说明，本节的截图使用**英文界面**，两版 README 共用同一套图：插件自己的面板跟随宿主
+GUI 语言；
+插件服务端渲染的页面则按请求解析中文或英文，并在卡片页脚提供可见的语言切换。
 
-未登录的访客会先看到登录页（登录卡片由插件在服务端渲染，文案固定为英文，与 GUI 语言无关）：
+未登录的访客会先看到登录页。卡片由插件在服务端渲染，文案跟随解析出的页面语言；截图展示的是
+默认的英文界面：
 
 ![登录页](docs/demo/login-page.png)
+
+同一张卡片的中文界面（页脚可切换语言）：
+
+![中文登录页](docs/demo/login-page.zh.png)
+
+服务端渲染的页面（登录卡片：token、口令、TOTP、通行密钥与 401/429/403 失败卡；首次配置向导与
+token 结果页；自助改密页）按以下优先级解析语言：GET 上合法的 `?lang=zh|en` 链接（写入偏好并
+302 回规范 URL）> 语言 cookie > 浏览器 `Accept-Language` 请求头 > 英文。POST 忽略 `?lang=`，
+只按 cookie 或请求头解析。`Accept-Language` 按 `q` 权重取值，忽略 `*` 与不支持的语言，同
+权重按请求头顺序，最后回落英文。因此没有已存偏好的新访客会跟随浏览器语言，与 DSH 原生登录页
+一致。语言 cookie 名为 `<cookieName>_lang`（默认 `cookieName` 下即 `dsh_auth_lang`，即使把
+`cookieName` 配成 `dsh_auth_lang` 也保证与会话 cookie 不同名），有效期一年，属性为
+`HttpOnly`/`SameSite=Lax`（`cookieSecure` 为 true 时加 `Secure`），而且**只存展示偏好**：
+绝不参与鉴权、会话、TOTP 或通行密钥校验。切换链接会保留经校验的 `next`（以及适用的
+`stage=password`、`notice=password-changed`）；`/auth/password` 只保留白名单 notice，一次性
+token 结果页会本地化但不放切换链接，避免导航丢失 token。从「配对此设备」/`Pair this device`
+打开的 DSH 原生配对页仍由 DSH 自己控制，语言继续跟随浏览器的语言选择
+（[双语文案笔记](.agents/notes/implemented/feature/2026-12-23-login-page-bilingual.zh.md)）。
 
 账号启用了 TOTP 两步验证时，登录还有第二步：输入验证器应用里的 6 位验证码（先密码，后验证码）：
 
@@ -305,7 +325,7 @@ bundle 挂载行（id 为 `dsh-auth-gate`，由 `dsh plugin add` 自动插入）
 | `mode`                   | `"token"`                    | `"password"` 为用户名密码登录；`"token"` 为全实例共用一个密钥                                                                                                                                                                                                                                                                                                                                                                     |
 | `totp`                   | `"off"`                      | 仅密码模式。`"optional"`：绑定了 TOTP 密钥的用户登录时需要密码加验证码；`"required"`：所有用户都必须绑定密钥（没有密钥的用户在密码阶段就得到统一的 401，响应体与密码错误相同，避免暴露账号是否存在）                                                                                                                                                                                                                              |
 | `sessionTtl`             | `604800`                     | 一次登录的有效时长（秒），到期后需要重新登录                                                                                                                                                                                                                                                                                                                                                                                      |
-| `cookieName`             | `dsh_auth`                   | 会话 cookie 的名称（一般不需要修改）                                                                                                                                                                                                                                                                                                                                                                                              |
+| `cookieName`             | `dsh_auth`                   | 会话 cookie 的名称（一般不需要修改）；展示语言 cookie 为 `<cookieName>_lang`（默认即 `dsh_auth_lang`）                                                                                                                                                                                                                                                                                                                            |
 | `tokenMinLength`         | `32`                         | 仅 token 模式：存储的共享 token 可接受的最短长度（字符数）。schema 拒绝小于 32 的值；比下界更短的已存 token 永远不会通过认证，并每进程只记一次日志。这是长度下界，不是熵估计                                                                                                                                                                                                                                                      |
 | `tokenRef`               | `"DSH_AUTH_TOKEN"`           | 仅令牌模式：共享密钥存放在哪个环境变量里                                                                                                                                                                                                                                                                                                                                                                                          |
 | `cookieSecure`           | `true`                       | 只在纯 http 测试环境下设为 `false`                                                                                                                                                                                                                                                                                                                                                                                                |
@@ -317,7 +337,7 @@ bundle 挂载行（id 为 `dsh-auth-gate`，由 `dsh plugin add` 自动插入）
 | `logoutOrder`            | `1000`                       | **已废弃，不再生效。**「退出登录」按钮已移到「账号安全」页底部，设置槽位 order 不再适用。字段仍被接受并由 `/auth/status` 回显，只为兼容既有配置与缓存里的旧 client bundle                                                                                                                                                                                                                                                         |
 | `respectAnonymousRoutes` | `false`                      | 把显式声明字面量 `auth: "anonymous"` 的 exact/prefix/upgrade 路由交还给路由所有者：跳过插件门，由路由自己认证调用方（例如宿主的 `/connect` 交换，或自己校验 Bearer 的 A2A 端点；issue #174）。只认字面量声明；兜底座位、函数形 `auth` 规则与本插件自己的 `/auth/*` 路由仍由门处理。开启即信任每一条这样的声明，所以只安装匿名路由确实会自行认证调用方的插件                                                                       |
 | `hostSessionTrust`       | `"off"`                      | 默认关闭。设为 `"owner"` 后，在本插件没有会话时接受 DSH 宿主 `connection.authentication` 注册表为非 `/auth` 宿主路由返回的有效 owner 会话。bootstrap 与只允许改密的受限会话仍然优先，`/auth/*` 永远只认本插件的会话。需要宿主提供同步的 `authenticate()`，能力不可用时按 fail-closed 回 503。见[与 DSH 原生登录共存](#与-dsh-原生登录共存)。                                                                                      |
-| `nativeLoginRoutes`      | `false`                      | 默认关闭。只精确开放 DSH 的匿名原生登录入口（`GET`/`HEAD /?login=qr`、`/?login=pairing`、`GET /?token=...`、三个 `POST /pairing/*` 操作与 `/pairing/client.js`）及其 Token/QR 兑换。要求 `hostSessionTrust: "owner"`，且不能与 `respectAnonymousRoutes: true` 同时开启。开启后登录卡显示「Pair this device」链接与下一步配对提示。见[与 DSH 原生登录共存](#与-dsh-原生登录共存)。                                                 |
+| `nativeLoginRoutes`      | `false`                      | 默认关闭。只精确开放 DSH 的匿名原生登录入口（`GET`/`HEAD /?login=qr`、`/?login=pairing`、`GET /?token=...`、三个 `POST /pairing/*` 操作与 `/pairing/client.js`）及其 Token/QR 兑换。要求 `hostSessionTrust: "owner"`，且不能与 `respectAnonymousRoutes: true` 同时开启。开启后登录卡片显示「Pair this device」/「配对此设备」链接与下一步配对提示（随页面语言本地化）。见[与 DSH 原生登录共存](#与-dsh-原生登录共存)。            |
 | `passkey`                | `"off"`                      | 仅密码模式。`"optional"` 打开通行密钥登录与注册；`"required"` 把实例切成 passkey-only（口令与「口令 + TOTP」都不能建立会话，登录页只渲染通行密钥入口）；`"off"` 关闭（端点不注册，`/auth/passkey/*` 返回 404）。依赖 `publicHost` 与 HTTPS，配置不成立时记 error 日志并按 off 处理，不影响口令登录——**`"required"` 除外**：那时口令登录保持关闭，登录页显示固定原因码（改回 `"optional"` 并重启即可恢复）                         |
 | `passkeyRpName`          | `"DeepSeek Harness"`         | 浏览器通行密钥弹窗里显示的站点名（不参与校验）                                                                                                                                                                                                                                                                                                                                                                                    |
 | `passkeyRpId`            | `""`                         | RP ID 覆盖值；留空取 `publicHost` 的 hostname。必须是域名（不能是 IP、不能带端口或 scheme）                                                                                                                                                                                                                                                                                                                                       |
@@ -586,6 +606,8 @@ systemd 示例：`deploy/systemd/dsh-auth-proxy.service.example`。
 - 向导假设只有单个 dsh 进程，因为每个进程各自生成自己的启动令牌；多副本没有粘滞路由时，请求可能落到
   不认识这枚令牌的进程，回落到登录页。credentials 服务若缓存值，可能要在重启之后才认向导里保存的令牌；
   没有 `connection.authenticatedUrl` 的 dsh 版本则完全没有向导。
+- 语言切换只覆盖本插件服务端渲染的页面；DSH 原生配对页仍属于 DSH，跟随浏览器语言而不是这个
+  开关。
 - 本插件只保护 dsh 的 Web 入口；操作系统账号和配置文件需要你自己保持私密。
 
 ## 开发

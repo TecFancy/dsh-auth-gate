@@ -8,4 +8,5 @@
  * 住在 `shared/` 而不是某个 feature 切片：三个调用点分属两个切片，features 之间不能互相
  * import（D30 / `slice:check`）。
  */
-export declare function lockoutMessage(retryAfterSeconds: number): string;
+import { type Language } from "../i18n/index.js";
+export declare function lockoutMessage(retryAfterSeconds: number, language?: Language): string;

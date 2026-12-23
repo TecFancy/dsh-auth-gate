@@ -61,4 +61,26 @@ describe("native device-pairing link on login pages", () => {
     expect(passkeyOnlyLoginPageHtml("/")).not.toContain("Pair this device");
     expect(passkeyOnlyUnavailablePageHtml("origin-invalid")).not.toContain("Pair this device");
   });
+
+  it("renders the pairing entry in Chinese and keeps it off the Chinese TOTP card", () => {
+    const zhLink = '<a class="back" href="/?login=pairing">配对此设备</a>';
+    const zhHint = "在下一页选择“申请配对”获取配对码，然后在已登录的设备上批准。";
+    for (const html of [
+      loginPageHtml("/", undefined, { nativeLoginHref: HREF, language: "zh" }),
+      passwordLoginPageHtml("/", undefined, { nativeLoginHref: HREF, language: "zh" }),
+      passkeyOnlyLoginPageHtml("/", undefined, { nativeLoginHref: HREF, language: "zh" }),
+      passkeyOnlyUnavailablePageHtml("origin-invalid", { nativeLoginHref: HREF, language: "zh" }),
+    ]) {
+      expect(html).toContain(zhLink);
+      expect(html).toContain(zhHint);
+      expect(html).not.toContain("Pair this device");
+    }
+    const totp = totpChallengePageHtml("/", undefined, {
+      nativeLoginHref: HREF,
+      who: "alice",
+      language: "zh",
+    });
+    expect(totp).not.toContain("配对此设备");
+    expect(totp).not.toContain("Pair this device");
+  });
 });

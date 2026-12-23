@@ -264,6 +264,7 @@ export function makePasskeyLoginHarness(
       return () => undefined;
     },
     sessions: () => (sessionsAvailable ? store : undefined),
+    cookieName: "dsh_auth",
     cookieSecure: options.cookieSecure ?? true,
     ceremony,
     optionsQuota: options.optionsQuota ?? new PasskeyOptionsQuota(),
@@ -301,12 +302,8 @@ export function makePasskeyLoginHarness(
     ceremony,
     limiter: deps.limiter,
     store,
-    setSessionsAvailable: (value) => {
-      sessionsAvailable = value;
-    },
-    setUsersLoadFailure: (value) => {
-      usersLoadFails = value;
-    },
+    setSessionsAvailable: (value) => void (sessionsAvailable = value),
+    setUsersLoadFailure: (value) => void (usersLoadFails = value),
   };
 }
 

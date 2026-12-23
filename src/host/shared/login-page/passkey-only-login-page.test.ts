@@ -2,7 +2,7 @@
  * passkey-only 登录卡（`passkey: "required"`，issue #133）。
  *
  * 这一层钉住三件事：卡片里**没有**任何口令字段；无 JS 时不是一张空卡（`<noscript>` 说明）；
- * 不新增 CSS（页面样式预算 6 KiB 只剩 23 字节，复用 `PASSKEY_STYLE`）。
+ * 不新增 CSS（复用 `PASSKEY_STYLE` 与已含语言切换样式的 `CARD_STYLE`；见 6.5 KiB 预算测试）。
  */
 import { Script } from "node:vm";
 import { describe, expect, it } from "vitest";
@@ -70,9 +70,9 @@ describe("passkey-only card", () => {
     const html = passkeyOnlyLoginPageHtml("/");
     expect(html).toContain(CARD_STYLE);
     expect(html).toContain(PASSKEY_STYLE);
-    // 预算：CARD_STYLE + PASSKEY_STYLE 已用 6121 / 6144 字节，这张卡不能再加样式。
+    // 预算：CARD_STYLE（含语言切换样式）+ PASSKEY_STYLE 合计不得超过 6.5 KiB（6656 字节）。
     expect(Buffer.byteLength(CARD_STYLE) + Buffer.byteLength(PASSKEY_STYLE)).toBeLessThanOrEqual(
-      6144,
+      6656,
     );
   });
 

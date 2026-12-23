@@ -11,10 +11,11 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { UsersLoadResult } from "../../../entities/user/index.js";
 import type { CeremonyRecord } from "../model/ceremony-store.js";
-/** 401 的唯一常量文案：未知凭据与各类校验失败共用。 */
-export declare const PASSKEY_LOGIN_FAILED_MESSAGE = "Passkey sign-in failed. Try again or use your password.";
-/** 429 固定文案（不插值秒数）：只陈述「这个网络」被限速。 */
-export declare const PASSKEY_LOGIN_LOCKED_MESSAGE = "Too many sign-in attempts from this network. Try again later.";
+import { type Language } from "../../../shared/i18n/index.js";
+/** 401 的唯一常量文案（英文默认；页面按请求语言取字典项）。 */
+export declare const PASSKEY_LOGIN_FAILED_MESSAGE: string;
+/** 429 固定文案（英文默认；不插值秒数）：只陈述「这个网络」被限速。 */
+export declare const PASSKEY_LOGIN_LOCKED_MESSAGE: string;
 /** 失败页上下文（反钓鱼身份块 + 已消毒的 next + 口令是否被策略关闭）。 */
 export interface PasskeyFailureContext {
     readonly host: string;
@@ -23,6 +24,8 @@ export interface PasskeyFailureContext {
     readonly nativeLoginHref?: string | undefined;
     /** `passkey: "required"`：失败卡不渲染口令表单，文案也不提「改用密码」。 */
     readonly passwordLoginDisabled?: boolean | undefined;
+    /** 本次请求解析出的展示语言；缺省英文。 */
+    readonly language?: Language | undefined;
 }
 /** 401：登录卡片（error slot）并清掉已消费的 ceremony cookie（无会话 cookie）。 */
 export declare function sendPasskeyFailure(res: ServerResponse, context: PasskeyFailureContext, clearCeremonyCookie: string): void;
@@ -43,6 +46,6 @@ export declare function loadUsersOr503(deps: {
     };
 }, res: ServerResponse): Promise<UsersLoadResult | undefined>;
 /** 失败页上下文：反钓鱼 host 来自配置（回退请求头 Host）+ 消毒后的 next。 */
-export declare function failureContext(publicHost: string, req: IncomingMessage, params: URLSearchParams, passwordLoginDisabled: boolean | undefined, nativeLoginHref?: string): PasskeyFailureContext;
+export declare function failureContext(publicHost: string, req: IncomingMessage, params: URLSearchParams, passwordLoginDisabled: boolean | undefined, language: Language, nativeLoginHref?: string): PasskeyFailureContext;
 /** ceremony 的 32 字节 challenge → 库要的 base64url（与 options 响应里的值逐字一致）。 */
 export declare function challengeOf(ceremony: CeremonyRecord): string;

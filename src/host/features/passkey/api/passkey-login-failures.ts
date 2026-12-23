@@ -16,20 +16,18 @@ import {
   validateNext,
 } from "../../../shared/http/index.js";
 import {
-  PASSKEY_ONLY_ERROR_TEXT,
   passkeyOnlyLoginPageHtml,
   passwordLoginPageHtml,
 } from "../../../shared/login-page/index.js";
 import type { PasskeyLoginErrorBody } from "../../../shared/protocol/index.js";
 import type { CeremonyRecord } from "../model/ceremony-store.js";
+import { DEFAULT_LANGUAGE, copyFor, type Language } from "../../../shared/i18n/index.js";
 
-/** 401 的唯一常量文案：未知凭据与各类校验失败共用。 */
-export const PASSKEY_LOGIN_FAILED_MESSAGE =
-  "Passkey sign-in failed. Try again or use your password.";
+/** 401 的唯一常量文案（英文默认；页面按请求语言取字典项）。 */
+export const PASSKEY_LOGIN_FAILED_MESSAGE = copyFor(DEFAULT_LANGUAGE)["passkey.loginFailed"];
 
-/** 429 固定文案（不插值秒数）：只陈述「这个网络」被限速。 */
-export const PASSKEY_LOGIN_LOCKED_MESSAGE =
-  "Too many sign-in attempts from this network. Try again later.";
+/** 429 固定文案（英文默认；不插值秒数）：只陈述「这个网络」被限速。 */
+export const PASSKEY_LOGIN_LOCKED_MESSAGE = copyFor(DEFAULT_LANGUAGE)["passkey.loginLocked"];
 
 /** 失败页上下文（反钓鱼身份块 + 已消毒的 next + 口令是否被策略关闭）。 */
 export interface PasskeyFailureContext {
@@ -39,6 +37,8 @@ export interface PasskeyFailureContext {
   readonly nativeLoginHref?: string | undefined;
   /** `passkey: "required"`：失败卡不渲染口令表单，文案也不提「改用密码」。 */
   readonly passwordLoginDisabled?: boolean | undefined;
+  /** 本次请求解析出的展示语言；缺省英文。 */
+  readonly language?: Language | undefined;
 }
 
 /**
@@ -53,16 +53,19 @@ function failurePageHtml(
   message: string,
   passkeyOnlyMessage: string,
 ): string {
+  const language = context.language ?? DEFAULT_LANGUAGE;
   if (context.passwordLoginDisabled === true) {
     return passkeyOnlyLoginPageHtml(context.next, passkeyOnlyMessage, {
       host: context.host,
       nativeLoginHref: context.nativeLoginHref,
+      language,
     });
   }
   return passwordLoginPageHtml(context.next, message, {
     host: context.host,
     nativeLoginHref: context.nativeLoginHref,
     passkey: RETRY_PASSKEY,
+    language,
   });
 }
 
@@ -76,7 +79,8 @@ export function sendPasskeyFailure(
   setPasskeyPermissionsPolicy(res);
   res.setHeader("set-cookie", clearCeremonyCookie);
   res.writeHead(401, { "content-type": "text/html; charset=utf-8" });
-  res.end(failurePageHtml(context, PASSKEY_LOGIN_FAILED_MESSAGE, PASSKEY_ONLY_ERROR_TEXT));
+  const copy = copyFor(context.language ?? DEFAULT_LANGUAGE);
+  res.end(failurePageHtml(context, copy["passkey.loginFailed"], copy["passkey.onlyError"]));
 }
 
 /** 429：同一张卡片 + 固定锁定文案 + `retry-after`（不显示剩余次数）。 */
@@ -89,7 +93,8 @@ export function sendPasskeyLocked(
   setPasskeyPermissionsPolicy(res);
   res.setHeader("retry-after", String(retryAfterSeconds));
   res.writeHead(429, { "content-type": "text/html; charset=utf-8" });
-  res.end(failurePageHtml(context, PASSKEY_LOGIN_LOCKED_MESSAGE, PASSKEY_LOGIN_LOCKED_MESSAGE));
+  const message = copyFor(context.language ?? DEFAULT_LANGUAGE)["passkey.loginLocked"];
+  res.end(failurePageHtml(context, message, message));
 }
 
 /** options 端点的 429（fetch 路径）：JSON 错误体 + `retry-after` 头，不下发 ceremony cookie。 */
@@ -141,12 +146,14 @@ export function failureContext(
   req: IncomingMessage,
   params: URLSearchParams,
   passwordLoginDisabled: boolean | undefined,
+  language: Language,
   nativeLoginHref?: string,
 ): PasskeyFailureContext {
   return {
     host: resolvePublicHost(publicHost, req.headers.host),
     next: validateNext(params.get("next") ?? "/"),
     passwordLoginDisabled: passwordLoginDisabled === true,
+    language,
     nativeLoginHref,
   };
 }

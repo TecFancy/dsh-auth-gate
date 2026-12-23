@@ -58,7 +58,10 @@ src/
 │   │   ├── http/          #     cookie / form body (+ typed `formField`) / Origin / Host / client IP / `next` /
 │   │   │                  #     login redirect / `Permissions-Policy`, plus the session-independent authCatchAll,
 │   │   │                  #     queryOf, methodNotAllowed and the launch-token bootstrap shape probe
+│   │   ├── i18n/          #     language resolution (query/cookie/Accept-Language), display-only language
+│   │   │                  #     cookie + switch redirect/link helpers, server-rendered zh/en copy dictionaries
 │   │   ├── login-page/    #     self-contained login page (token, password, TOTP challenge and passkey variants)
+│   │   │                  #     plus the visible language switch and localized card assets
 │   │   ├── protocol/      #     bridge to src/protocol: the host half's only way in
 │   │   ├── rate-limit/    #     two-bucket login rate limiter
 │   │   ├── skill/         #     `dsh-auth skill install`

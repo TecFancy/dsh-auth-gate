@@ -8,7 +8,7 @@ import type { LoginRateLimiter } from "../../../shared/rate-limit/index.js";
  * 请求文本（与密码段 `INVALID_CREDENTIALS` / P9 / D20 同一条纪律）。令牌模式只有一个
  * 共享秘密，本就没有账号枚举面，这条规则防的是「用请求内容拼文案」的开放重定向式用法。
  */
-export declare const INVALID_TOKEN = "Invalid access token.";
+export declare const INVALID_TOKEN: string;
 export interface AuthEndpointsDeps {
     /** 注册路由（index.ts 传入包装后的 server.register；被守卫包装但被 gate 白名单放行）。 */
     register: RouteRegister;

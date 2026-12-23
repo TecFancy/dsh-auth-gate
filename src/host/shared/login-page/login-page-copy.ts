@@ -8,11 +8,13 @@
  * 住在 `shared/` 而不是某个 feature 切片：三个调用点分属两个切片，features 之间不能互相
  * import（D30 / `slice:check`）。
  */
-export function lockoutMessage(retryAfterSeconds: number): string {
-  const unit = retryAfterSeconds === 1 ? "second" : "seconds";
-  return (
-    "Too many sign-in attempts from this network. " +
-    `Try again in ${retryAfterSeconds} ${unit}. ` +
-    "There is no password reset, so ask the instance owner if you are stuck."
-  );
+import { DEFAULT_LANGUAGE, copyFor, formatCopy, type Language } from "../i18n/index.js";
+
+export function lockoutMessage(
+  retryAfterSeconds: number,
+  language: Language = DEFAULT_LANGUAGE,
+): string {
+  const copy = copyFor(language);
+  const key = retryAfterSeconds === 1 ? "login.lockoutOne" : "login.lockoutOther";
+  return formatCopy(copy[key], { seconds: retryAfterSeconds });
 }

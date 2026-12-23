@@ -286,4 +286,6 @@ Consequences for this gateway:
   and a pairing code appears only after selecting "Request to pair". An auth-gate
   Sign out button revokes only the auth-gate session; a DSH-native login in the
   same browser remains, and signing a device out does not invalidate the reusable
-  launch-token link until the Host restarts.
+  launch-token link until the Host restarts. The auth-gate login page language
+  switch applies only to this plugin's own server-rendered pages; DSH's native pairing
+  page follows the browser language.

@@ -18,8 +18,10 @@ English | [中文](2026-09-23-post-change-redirect-and-nav-identity.zh.md)
 - From 0.1.7 the host ships `@deepseek-ai/dsh-client-ui-settings-account` (DeepSeek cloud account:
   sign-in, API keys, balance) and it registers exactly `id: "account"`; sharing an id makes the
   `only` filter mount both sections at once.
-- The login card is **server-rendered English** (`Sign in`, `Invalid username or password.`) and is
-  outside the client dictionary, so the notice copy is an English constant too.
+- The login card is **server-rendered by the plugin** (`Sign in`, `Invalid username or password.`)
+  and is outside the client dictionary: its copy, including this notice, comes from the server-side
+  zh/en dictionaries and follows the page language rather than the settings GUI language (see
+  [the bilingual pages note](2026-12-23-login-page-bilingual.md)).
 
 ## Decision
 
@@ -33,11 +35,13 @@ contract**:
    the success state renders. The host's `close` owner prop is no longer used: closing the dialog
    would leave the user inside a dead-session SPA.
 2. **The login card can explain itself.** `GET /auth/login` reads a `notice` query parameter and
-   maps it through an **exact whitelist** (`password-changed` only) to a compiled-in constant:
-   `<p class="notice" role="status">Your password was changed. Sign in with your new password.</p>`
-   — its own slot, never the `role="alert"` error slot, rendered before the error. It appears
-   **only on the password card**: the TOTP challenge page, the 401/429 failure pages and every
-   `POST /auth/login` re-render carry no notice (the POST path never parses the parameter).
+   maps it through an **exact whitelist** (`password-changed` only) to a compiled-in copy constant
+   in the page's resolved language (English default:
+   `<p class="notice" role="status">Your password was changed. Sign in with your new password.</p>`;
+   Chinese: `密码已修改，请使用新密码登录。`) — its own slot, never the `role="alert"` error slot,
+   rendered before the error. It appears **only on the password card**: the TOTP challenge page,
+   the 401/429 failure pages and every `POST /auth/login` re-render carry no notice (the POST path
+   never parses the parameter).
 3. **Settings nav identity**: the section id stays `dsh-auth-gate-account` (we never take the host's
    `account`), the nav label moves from `Account` to **"Account security" / 「账号安全」**, and
    `order` moves from 500 to **900**; the panel adds one line clarifying that these are local
@@ -148,7 +152,8 @@ class names are not referenced), so a host rework that no longer matches will **
 the gear** (never destructive); if a host re-render removes the injected node, the next sync re-adds
 it, and the frame-level check was only run against the current host version (0.1.5-rc.2). README
 assets: the nav-rail close-up `docs/demo/account-nav-icon.en.png` (host gear and our shield side by
-side); every README screenshot uses the English UI and the same set serves both locales (D24.3). The
+side); the READMEs share one light-theme screenshot set, English by default plus the paired Chinese
+login page (D24.3). The
 success panel is the fallback for a refused navigation: no shot is kept for it, because a
 browser-level refusal is the only way in and a network-level block commits an error page instead -
 that branch is pinned by `src/client/account-relogin.test.tsx`.
@@ -159,11 +164,14 @@ After reading the shipped READMEs the owner asked for three things: screenshots 
 languages, the Chinese file must not read like a word-for-word translation, and the npm listing and
 the GitHub repository description must say the same thing as the README.
 
-1. **One English screenshot set.** The locale-suffixed pair shipped in D24.2 is retired: a page
-   carrying English server-rendered cards next to Chinese panels read as an accident, and the English
-   UI is what an evaluator sees first anyway. Both READMEs now reference the same English-UI light-theme
-   assets and every `*.zh.png` file is deleted. The parity gate enforces the new invariant (identical
-   image sets on both sides, no `*.zh.png` under `docs/demo/`).
+1. **One shared screenshot set, with a paired Chinese login card.** The locale-suffixed pair
+   shipped in D24.2 is retired: the screenshots capture the English UI, which is what an evaluator
+   sees first; the server-rendered pages now localize through their own switch (see
+   [the bilingual pages note](2026-12-23-login-page-bilingual.md)). Both READMEs reference the same
+   light-theme assets, including the Chinese login page `docs/demo/login-page.zh.png` next to its
+   English sibling `docs/demo/login-page.png`; the older `*.en.png`/`*.zh.png` pairs stay retired.
+   The parity gate enforces identical image sets on both sides and allows a `*.zh.png` asset only
+   as a referenced pair with its English-UI sibling.
 2. **Native Chinese, not a calque.** `README.zh.md` was rewritten in Chinese technical prose -
    same skeleton, same facts, same links - dropping literal transfers such as "version corridors"
    (版本走廊), "fix regressions" (修复回归) and "login card" (登录卡), and unifying terminology

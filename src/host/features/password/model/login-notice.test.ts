@@ -21,6 +21,11 @@ describe("resolveLoginNotice", () => {
     );
   });
 
+  it("maps the exact key to the Chinese copy when requested", () => {
+    expect(resolveLoginNotice("password-changed", "zh")).toBe("密码已修改，请使用新密码登录。");
+    expect(resolveLoginNotice("other", "zh")).toBeUndefined();
+  });
+
   it.each([
     ["undefined", undefined],
     ["null", null],

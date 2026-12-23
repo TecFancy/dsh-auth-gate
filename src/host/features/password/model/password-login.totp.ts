@@ -12,9 +12,10 @@ import type { ServerResponse } from "node:http";
 import { totpChallengePageHtml } from "../../../shared/login-page/index.js";
 import type { Admission } from "../../../shared/rate-limit/index.js";
 import { loginPath } from "../../../shared/protocol/index.js";
+import { DEFAULT_LANGUAGE, copyFor, type Language } from "../../../shared/i18n/index.js";
 import { buildSetCookie } from "../../../entities/session/index.js";
 import { issueLoginSession } from "./session-issue.js";
-import { INVALID_TOTP_CODE, sendTotpLockout } from "../ui/login-failure-pages.js";
+import { sendTotpLockout } from "../ui/login-failure-pages.js";
 import { CHALLENGE_COOKIE } from "./challenge-cookie.js";
 import { loadUsersOr503, requireStore } from "./login-store.js";
 import type { PasswordLoginDeps } from "./password-login.js";
@@ -28,23 +29,24 @@ export async function handleTotpSubmit(
   code: string,
   next: string,
   ip: string,
+  language: Language,
 ): Promise<void> {
   // 第二段继承口令段的锁定（同一个客户端/账号被锁时，旧挑战也不能继续猜），
   // 但**计数只落在 totp 域**：口令段成功清不到它（P1）。
   const inherited = deps.limiter.check(ip, username, "login");
   if (!inherited.allowed) {
-    sendTotpLockout(res, { host, next, username }, inherited.retryAfterSeconds);
+    sendTotpLockout(res, { host, next, username, language }, inherited.retryAfterSeconds);
     deps.logger.info("rate limit exceeded");
     return;
   }
   const admitted = deps.limiter.admit(ip, username, "totp");
   if (!admitted.admitted) {
-    sendTotpLockout(res, { host, next, username }, admitted.retryAfterSeconds);
+    sendTotpLockout(res, { host, next, username, language }, admitted.retryAfterSeconds);
     deps.logger.info("rate limit exceeded");
     return;
   }
   try {
-    await submitVerified(deps, host, res, username, code, next, admitted.admission);
+    await submitVerified(deps, host, res, username, code, next, admitted.admission, language);
   } finally {
     admitted.admission.settle("abandon"); // 已结算时是空操作；503/异常只释放占位
   }
@@ -58,13 +60,14 @@ async function submitVerified(
   code: string,
   next: string,
   admission: Admission,
+  language: Language,
 ): Promise<void> {
   const loaded = await loadUsersOr503(deps, res);
   if (loaded === undefined) return;
   const user = loaded.snapshot.users.get(username);
   if (user?.totpSecret === undefined) {
     admission.settle("failure");
-    rejectTotp(deps, host, res, next, username);
+    rejectTotp(deps, host, res, next, username, language);
     return;
   }
 
@@ -74,7 +77,7 @@ async function submitVerified(
   const replay = matched !== undefined && deps.replayCheck(username, matched, code);
   if (matched === undefined || !replay || user.disabled) {
     admission.settle("failure");
-    rejectTotp(deps, host, res, next, username);
+    rejectTotp(deps, host, res, next, username, language);
     return;
   }
 
@@ -99,15 +102,17 @@ function rejectTotp(
   res: ServerResponse,
   next: string,
   username: string,
+  language: Language = DEFAULT_LANGUAGE,
 ): void {
   deps.logger.info("login rejected");
   res.setHeader("cache-control", "no-store");
   res.writeHead(401, { "content-type": "text/html; charset=utf-8" });
   res.end(
-    totpChallengePageHtml(next, INVALID_TOTP_CODE, {
+    totpChallengePageHtml(next, copyFor(language)["login.invalidTotp"], {
       host,
       who: username,
       resetHref: loginPath(next, "password"),
+      language,
     }),
   );
 }
