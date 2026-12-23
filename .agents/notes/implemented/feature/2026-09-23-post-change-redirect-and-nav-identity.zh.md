@@ -15,8 +15,9 @@ Legacy ID: D24
   订阅页 `90`。
 - 0.1.7 起宿主自带 `@deepseek-ai/dsh-client-ui-settings-account`（官方云账户：登录 DeepSeek /
   API Key / 余额），注册的正是 `id: "account"`。同 id 会让 `only` 过滤同时挂载两段内容。
-- 登录卡片是**服务端渲染的英文**（`Sign in` / `Invalid username or password.`），客户端词典
-  管不到它，所以 notice 文案也用英文常量。
+- 登录卡片由插件**在服务端渲染**（`Sign in` / `Invalid username or password.`），不在客户端词典里：
+  包括这条 notice 在内的文案来自服务端中英文字典，跟随页面语言而不是设置页 GUI 语言（见
+  [双语文案笔记](2026-12-23-login-page-bilingual.zh.md)）。
 
 ## Decision
 
@@ -26,11 +27,12 @@ P1 收尾（P1.1）四项，全部不改动已冻结的 `POST /auth/password` HT
    **2500ms** 后 `location.replace("/auth/login?next=%2F&notice=password-changed")`；
    成功态按钮由"关闭"改成**「重新登录」**（点击立即跳、并清掉待跳定时器），焦点在成功态
    渲染后立刻落到该按钮。宿主的 `close` owner prop 不再使用（只关弹窗 = 把人留在死会话 SPA）。
-2. **登录卡片支持"原因"提示**：`GET /auth/login` 解析 `notice` query，**精确白名单**只认
-   `password-changed` → 渲染编译期常量 `<p class="notice" role="status">Your password was
-changed. Sign in with your new password.</p>`（独立槽，不进 `role="alert"` 的错误槽，
-   排在错误之前）。**只挂密码卡**：TOTP 挑战页、401/429 失败页、`POST /auth/login` 的任何
-   重新渲染都不带 notice（POST 路径根本不解析该参数）。
+2. **登录卡片支持「原因」提示**：`GET /auth/login` 解析 `notice` query，**精确白名单**只认
+   `password-changed` → 渲染编译期文案常量（默认英文
+   `<p class="notice" role="status">Your password was changed. Sign in with your new password.</p>`，
+   中文为 `密码已修改，请使用新密码登录。`；独立槽，不进 `role="alert"` 的错误槽，排在错误之前）。
+   **只挂密码卡**：TOTP 挑战页、401/429 失败页、`POST /auth/login` 的任何重新渲染都不带 notice
+   （POST 路径根本不解析该参数）。
 3. **设置导航身份**：section id 保持 `dsh-auth-gate-account`（**绝不**占用宿主的 `account`），
    nav 文案 `账户` → **`账号安全` / `Account security`**，`order` 500 → **900**；内容区补一句
    "本地登录凭据，与 DeepSeek 云账户无关"。
@@ -115,8 +117,8 @@ notice 可能丢失（最坏情况退化为一张普通登录卡，不影响安�
 **D24.1 残留**：垫片依赖宿主导航行的 DOM 形（`[icon, label]` 与哈希 class 无关），宿主改版后若
 匹配不上会**静默退回齿轮**（无破坏性）；宿主重渲染若把自插节点一起清掉，下一轮同步会补回，帧级
 验证只在当前宿主版本（0.1.5-rc.2）做过。README 配图：导航列特写
-`docs/demo/account-nav-icon.en.png`（能同时看到宿主齿轮与我们盾牌）；全部 README 截图统一使用英文
-界面，中英两版共用一套（D24.3）。改密成功后的兜底面板只在浏览器拒绝跳转时出现，实测在正常浏览器
+`docs/demo/account-nav-icon.en.png`（能同时看到宿主齿轮与我们盾牌）；两版 README 共用一套浅色主题
+截图，默认英文并配一张中文登录页（D24.3）。改密成功后的兜底面板只在浏览器拒绝跳转时出现，实测在正常浏览器
 里无法复现（网络层拦截会直接落地成错误页），因此不留截图，该分支由
 `src/client/account-relogin.test.tsx` 钉住。
 
@@ -125,10 +127,12 @@ notice 可能丢失（最坏情况退化为一张普通登录卡，不影响安�
 README 上线后主人提了三件事：截图不能中英混杂、中文版不能读起来像逐句直译、npm 上的介绍和
 GitHub 仓库描述要和 README 保持一致。
 
-1. **截图统一成英文一套。** D24.2 交付的 `*.en.png` / `*.zh.png` 双语图对取消：同一页里英文的
-   服务端渲染卡片和中文面板混在一起像事故现场，而评估者第一眼看到的本来就是英文界面。两版 README
-   现在引用同一套英文界面、浅色主题的资产，`*.zh.png` 全部删除；新的不变量（两版图片集合相同、
-   `docs/demo/` 不再允许出现 `*.zh.png`）由 parity 门禁强制。
+1. **截图共用一套，并保留配对的登录页中文图。** D24.2 交付的 `*.en.png` / `*.zh.png` 双语图对取消：
+   截图呈现英文界面，评估者第一眼看到的本来就是英文；服务端渲染页面现在通过自己的语言切换本地化（见
+   [双语文案笔记](2026-12-23-login-page-bilingual.zh.md)）。两版 README 现在引用同一套浅色主题资产，
+   其中中文登录页 `docs/demo/login-page.zh.png` 与英文同页 `docs/demo/login-page.png` 配对出现；
+   其它 `*.en.png` / `*.zh.png` 语言分裂图对仍然不保留。parity 门禁强制两版图片集合相同，且只允许
+   `*.zh.png` 作为被两版 README 同时引用的英文同页配对图存在。
 2. **原生中文，不是翻译腔。** `README.zh.md` 按中文技术写作习惯逐句重写：骨架、事实、链接都不变，
    去掉「版本走廊」（version corridor）、「修复回归」、「登录卡」这类直译，并统一术语（全篇用
    「密码」，不再密码与口令混用）。由 grok-4.6 以双语编辑身份评审。

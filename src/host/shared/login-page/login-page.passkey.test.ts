@@ -157,10 +157,12 @@ describe("passkey entry: script and style budgets", () => {
     }
   });
 
-  it("keeps the added CSS within +0.5 KiB and the 6 KiB page budget", () => {
+  it("keeps the added CSS within +0.5 KiB and the 6.5 KiB page budget", () => {
     expect(Buffer.byteLength(PASSKEY_STYLE)).toBeLessThanOrEqual(512);
+    // The visible language switch adds ~0.3 KiB to the shared card stylesheet; the
+    // combined budget is 6.5 KiB (6656 bytes).
     expect(Buffer.byteLength(CARD_STYLE) + Buffer.byteLength(PASSKEY_STYLE)).toBeLessThanOrEqual(
-      6144,
+      6656,
     );
     expect(passwordLoginPageHtml("/", undefined, ENABLED)).toContain(PASSKEY_STYLE);
     expect(passwordLoginPageHtml("/")).not.toContain(PASSKEY_STYLE);

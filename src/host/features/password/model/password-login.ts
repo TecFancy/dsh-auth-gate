@@ -6,6 +6,7 @@ import {
   resolvePublicHost,
 } from "../../../shared/http/index.js";
 import { loginPath } from "../../../shared/protocol/index.js";
+import { requestLanguage, type Language } from "../../../shared/i18n/index.js";
 import { DUMMY_HASH } from "../lib/password.js";
 import { type Admission, LoginRateLimiter } from "../../../shared/rate-limit/index.js";
 import { type UsersLoadResult } from "../../../entities/user/index.js";
@@ -115,10 +116,16 @@ export async function handlePasswordLogin(
   const next = validateNext(params.get("next") ?? "/");
   const ip = deps.clientIp?.(req) ?? req.socket.remoteAddress ?? "";
   const host = resolvePublicHost(deps.publicHost, req.headers.host);
+  const language = requestLanguage(req, deps.cookieName);
   // passkey-only：两条口令路径都在读盘之前拒绝（见 deps.passwordLoginDisabled 的注释）。
   // 放在这里而不是各分支内部，是为了让「密码」与「TOTP 挑战」共用同一个出口，不会漏一条。
   if (deps.passwordLoginDisabled === true) {
-    sendPasswordLoginDisabled(res, { host, next, nativeLoginHref: deps.nativeLoginHref });
+    sendPasswordLoginDisabled(res, {
+      host,
+      next,
+      nativeLoginHref: deps.nativeLoginHref,
+      language,
+    });
     deps.logger.info("password login rejected: passkey is required");
     return;
   }
@@ -132,10 +139,10 @@ export async function handlePasswordLogin(
   // 挑战分流（M4 T6）：off 模式完全忽略 TOTP（残留/伪造挑战 cookie 不进入第二段，
   // 带 code 的 POST 落回密码路径（与「off = 忽略 secret」单出口，T4）。
   if (challenge !== undefined && code !== "" && deps.totpMode !== "off") {
-    await handleTotpSubmit(deps, host, res, challenge, code, next, ip);
+    await handleTotpSubmit(deps, host, res, challenge, code, next, ip, language);
     return;
   }
-  await handlePasswordSubmit(deps, res, params, next, ip, host);
+  await handlePasswordSubmit(deps, res, params, next, ip, host, language);
 }
 
 interface SubmitInput {
@@ -144,6 +151,7 @@ interface SubmitInput {
   readonly next: string;
   readonly ip: string;
   readonly host: string;
+  readonly language: Language;
   readonly accountKey: string | undefined;
 }
 
@@ -160,6 +168,7 @@ async function handlePasswordSubmit(
   next: string,
   ip: string,
   host: string,
+  language: Language,
 ): Promise<void> {
   // 用户名 trim（手机键盘/剪贴板常带尾空格，`alice ` 永远对不上）；密码不 trim
   // （首尾空格可以是密码的一部分）。trim 发生在查用户与 DUMMY_HASH 之前，计时均一不变。
@@ -170,13 +179,14 @@ async function handlePasswordSubmit(
     next,
     ip,
     host,
+    language,
     accountKey: username === "" ? undefined : username,
   };
   const admitted = deps.limiter.admit(ip, input.accountKey, "login");
   if (!admitted.admitted) {
     sendLockout(
       res,
-      { host, next, username, nativeLoginHref: deps.nativeLoginHref },
+      { host, next, username, nativeLoginHref: deps.nativeLoginHref, language: input.language },
       admitted.retryAfterSeconds,
     );
     deps.logger.info("rate limit exceeded");
@@ -207,6 +217,7 @@ async function submitVerified(
       next: input.next,
       username: input.username,
       nativeLoginHref: deps.nativeLoginHref,
+      language: input.language,
     });
     deps.logger.info("login rejected");
     return;
@@ -219,6 +230,7 @@ async function submitVerified(
       next: input.next,
       username: input.username,
       nativeLoginHref: deps.nativeLoginHref,
+      language: input.language,
     });
     deps.logger.info("login rejected");
     return;

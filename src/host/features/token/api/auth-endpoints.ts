@@ -27,13 +27,22 @@ import {
   type SessionStore,
 } from "../../../entities/session/index.js";
 import type { Admission, LoginRateLimiter } from "../../../shared/rate-limit/index.js";
+import {
+  DEFAULT_LANGUAGE,
+  copyFor,
+  languageFromQueryValue,
+  loginLanguageSwitchLocation,
+  requestLanguage,
+  sendLanguageSwitch,
+  type Language,
+} from "../../../shared/i18n/index.js";
 
 /**
  * 错 token 的唯一常量文案（D21）：所有拒绝共用同一响应形态，且绝不读 query、绝不反射
  * 请求文本（与密码段 `INVALID_CREDENTIALS` / P9 / D20 同一条纪律）。令牌模式只有一个
  * 共享秘密，本就没有账号枚举面，这条规则防的是「用请求内容拼文案」的开放重定向式用法。
  */
-export const INVALID_TOKEN = "Invalid access token.";
+export const INVALID_TOKEN = copyFor(DEFAULT_LANGUAGE)["login.invalidToken"];
 
 export interface AuthEndpointsDeps {
   /** 注册路由（index.ts 传入包装后的 server.register；被守卫包装但被 gate 白名单放行）。 */
@@ -130,7 +139,19 @@ function handleLogin(
 
 /** GET：恒渲染登录页（不查会话、不重定向，M20）。 */
 function serveLoginPage(deps: AuthEndpointsDeps, req: IncomingMessage, res: ServerResponse): void {
-  const next = validateNext(queryOf(req).get("next") ?? "/");
+  const query = queryOf(req);
+  const queryLang = languageFromQueryValue(query.get("lang"));
+  if (queryLang !== undefined) {
+    sendLanguageSwitch(res, {
+      sessionCookieName: deps.cookieName,
+      cookieSecure: deps.cookieSecure,
+      language: queryLang,
+      location: loginLanguageSwitchLocation(query),
+    });
+    return;
+  }
+  const language = requestLanguage(req, deps.cookieName);
+  const next = validateNext(query.get("next") ?? "/");
   res.setHeader("cache-control", "no-store");
   setPasskeyPermissionsPolicy(res);
   res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
@@ -138,6 +159,7 @@ function serveLoginPage(deps: AuthEndpointsDeps, req: IncomingMessage, res: Serv
     loginPageHtml(next, undefined, {
       host: resolvePublicHost(deps.publicHost, req.headers.host),
       nativeLoginHref: deps.nativeLoginHref,
+      language,
     }),
   );
 }
@@ -162,6 +184,7 @@ async function loginAttempt(
   }
   const token = params.get("token") ?? "";
   const next = validateNext(params.get("next") ?? "/");
+  const language = requestLanguage(req, deps.cookieName);
   const admitted = deps.limiter.admit(deps.clientIp(req), undefined, "token");
   if (!admitted.admitted) {
     // D21 的同一张卡片：限速器是 D39 之后才加到 token 域的，裸文本 429 会让浏览器导航
@@ -170,16 +193,17 @@ async function loginAttempt(
     res.setHeader("retry-after", String(admitted.retryAfterSeconds));
     res.writeHead(429, { "content-type": "text/html; charset=utf-8" });
     res.end(
-      loginPageHtml(next, lockoutMessage(admitted.retryAfterSeconds), {
+      loginPageHtml(next, lockoutMessage(admitted.retryAfterSeconds, language), {
         host: resolvePublicHost(deps.publicHost, req.headers.host),
         nativeLoginHref: deps.nativeLoginHref,
+        language,
       }),
     );
     deps.logger.info("rate limit exceeded");
     return;
   }
   try {
-    await completeLogin(deps, req, res, token, next, admitted.admission);
+    await completeLogin(deps, req, res, token, next, admitted.admission, language);
   } finally {
     admitted.admission.settle("abandon"); // 已结算时是空操作
   }
@@ -193,15 +217,17 @@ async function completeLogin(
   token: string,
   next: string,
   admission: Admission,
+  language: Language,
 ): Promise<void> {
   if (!(await deps.validateToken(token))) {
     // D21：401 保持，body 换成登录卡片（error slot），否则浏览器导航只看到空白纯文本页。
     res.setHeader("cache-control", "no-store");
     res.writeHead(401, { "content-type": "text/html; charset=utf-8" });
     res.end(
-      loginPageHtml(next, INVALID_TOKEN, {
+      loginPageHtml(next, copyFor(language)["login.invalidToken"], {
         host: resolvePublicHost(deps.publicHost, req.headers.host),
         nativeLoginHref: deps.nativeLoginHref,
+        language,
       }),
     );
     admission.settle("failure");

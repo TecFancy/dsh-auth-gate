@@ -48,5 +48,8 @@ export interface SetupHandlers {
  * **每次 GET/POST 都复查未配置探针**：bootstrap 会话能跨重启活最多 1 小时，期间运维可能已经
  * 用 CLI 补好凭据，配置一旦成立就不能再从这张旧会话写盘；POST 还必须过同源校验，与既有写路径
  * 同一条纪律。向导完成后先吊销全部 bootstrap 会话，再给当前响应签发正式会话。
+ *
+ * 展示语言按「`?lang=` 显式切换 → 语言 cookie → Accept-Language → en」解析；带合法
+ * `?lang=` 的 GET 只写偏好 cookie 并 302 回无参数的规范 `/auth/setup`。POST 忽略 query。
  */
 export declare function makeSetupHandlers(deps: SetupEndpointDeps): SetupHandlers;

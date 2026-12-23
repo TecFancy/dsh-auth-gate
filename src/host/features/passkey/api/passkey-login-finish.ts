@@ -16,6 +16,7 @@ import {
   type Admission,
   type LoginRateLimiter,
 } from "../../../shared/rate-limit/index.js";
+import { requestLanguage } from "../../../shared/i18n/index.js";
 import { clearCeremonyCookie, readCeremonyId } from "../model/ceremony-cookie.js";
 import type { CeremonyStore } from "../model/ceremony-store.js";
 import type { PasskeyUsage } from "../model/passkey-usage.js";
@@ -40,6 +41,7 @@ import {
 /** finish 端点需要的依赖子集（`PasskeyLoginDeps` 在此基础上只多一个 `register`）。 */
 export interface PasskeyLoginFinishDeps {
   readonly sessions: () => SessionStore | undefined;
+  readonly cookieName: string;
   readonly cookieSecure: boolean;
   readonly ceremony: CeremonyStore;
   /** 验签成功后同步记内存、异步节流写盘；与凭据列表共用同一实例。 */
@@ -108,6 +110,7 @@ export async function handlePasskeyLogin(
     req,
     params,
     deps.passwordLoginDisabled,
+    requestLanguage(req, deps.cookieName),
     deps.nativeLoginHref,
   );
   // 受理即占位（P1.3）：并发的断言尝试不能全部先看到「未锁定」。

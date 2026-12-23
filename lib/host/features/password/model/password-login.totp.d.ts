@@ -9,6 +9,7 @@
  * 「重发正确口令换 4 次新机会」的循环不存在了。
  */
 import type { ServerResponse } from "node:http";
+import { type Language } from "../../../shared/i18n/index.js";
 import type { PasswordLoginDeps } from "./password-login.js";
 /** TOTP 挑战提交：受理 → 用户文件 → 恒时验证 → 防重放 → 禁用检查 → 发会话。 */
-export declare function handleTotpSubmit(deps: PasswordLoginDeps, host: string, res: ServerResponse, username: string, code: string, next: string, ip: string): Promise<void>;
+export declare function handleTotpSubmit(deps: PasswordLoginDeps, host: string, res: ServerResponse, username: string, code: string, next: string, ip: string, language: Language): Promise<void>;

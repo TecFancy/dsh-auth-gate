@@ -1,10 +1,12 @@
 /**
  * 登录页静态资源：共享 CSS、内联 SVG 与两段渐进增强脚本。与渲染逻辑分文件，
- * 让 `login-page.ts` 保持精简、样式预算（6KB）在此一处可见。
+ * 让 `login-page.ts` 保持精简、样式预算（6.5 KiB）在此一处可见。
  *
  * 零第三方资源、无外部字体；脚本只做增强，无 JS 时表单照常提交。
  */
+import { DEFAULT_LANGUAGE, copyFor, type Language } from "../i18n/index.js";
 import { LOGIN_PATH } from "../protocol/index.js";
+import { LANGUAGE_SWITCH_STYLE } from "./language-switch.js";
 
 /**
  * 三变体共享样式：单栏「门禁检查点」卡（2026-09-22 grok-4.6 设计定稿）。
@@ -56,7 +58,7 @@ button[type=submit]:active{transform:scale(.985);background:var(--btn-active)}
 @media (hover:hover) and (pointer:fine){input[type=text]:hover,input[type=password]:hover{border-color:var(--ctl-hover)}input[aria-invalid=true]:hover{border-color:var(--danger)}.eye:hover{color:var(--ink);background:var(--wash)}button[type=submit]:hover{background:var(--btn-hover)}.back:hover,.meta a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}}
 @media (max-width:359px){body{padding:16px}.card{padding:1.25rem 1rem 1.35rem;border-radius:10px}.host{font-size:18px;line-height:24px}input.code{letter-spacing:.25em}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}button[type=submit]:active{transform:none}}
-`;
+${LANGUAGE_SWITCH_STYLE}`;
 
 export const EYE_OPEN_SVG =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -116,7 +118,9 @@ export const TOTP_SCRIPT = `
  * 处理器返回之后才提交、把替换掉的历史项又盖回 POST。无 JS 时按钮永不禁用、表单照常提交；
  * `pageshow` + 10s 超时保证按钮不会被永久锁住。
  */
-export const SUBMIT_SCRIPT = `
+export function submitScript(language: Language = DEFAULT_LANGUAGE): string {
+  const signingIn = JSON.stringify(copyFor(language)["login.signingIn"]);
+  return `
 <script>
 (function () {
   var form = document.querySelector("form");
@@ -153,7 +157,7 @@ export const SUBMIT_SCRIPT = `
     busy = true;
     if (submit) {
       submit.disabled = true;
-      submit.textContent = "Signing in...";
+      submit.textContent = ${signingIn};
     }
     form.setAttribute("aria-busy", "true");
     timer = window.setTimeout(reset, 10000);
@@ -162,3 +166,7 @@ export const SUBMIT_SCRIPT = `
 })();
 </script>
 `;
+}
+
+/** English rendering kept for callers that only need the default script. */
+export const SUBMIT_SCRIPT = submitScript(DEFAULT_LANGUAGE);

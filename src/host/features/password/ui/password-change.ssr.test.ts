@@ -13,10 +13,12 @@ async function get(
   deps: PasswordChangeDeps,
   url = "/auth/password",
   cookie: string | null = "dsh_auth=good",
+  acceptLanguage?: string,
 ): Promise<FakeRes> {
   const res = makeRes();
   const req = makeReq({ method: "GET", cookie });
   req.url = url;
+  if (acceptLanguage !== undefined) req.headers["accept-language"] = acceptLanguage;
   await handlePasswordChange(deps, req, res.res);
   return res;
 }
@@ -76,7 +78,12 @@ describe("SSR page self-sufficiency (contract 34)", () => {
     expect(html).not.toContain("https://");
     expect(html).not.toContain("/plugins");
     expect(html).not.toContain("src=");
-    expect(html).not.toContain("href=");
+    // The only hrefs are the internal language-switch links.
+    const hrefs = html.match(/href="[^"]*"/g) ?? [];
+    expect(hrefs.length).toBeGreaterThan(0);
+    for (const href of hrefs) {
+      expect(href).toMatch(/^href="\/auth\/password\?[^"]*"$/);
+    }
     expect(html).toContain("<style>");
   });
 
@@ -111,6 +118,8 @@ describe("SSR page self-sufficiency (contract 34)", () => {
     );
     expect(hostile.body).not.toContain("alert(1)");
     expect(hostile.body).not.toContain("<script");
+    expect(hostile.body).toContain('href="/auth/password?lang=en"');
+    expect(hostile.body).not.toContain("notice=");
     expect(hostile.status).toBe(200);
   });
 });
@@ -130,5 +139,88 @@ describe("GET /auth/password: side effects and method matrix (contract 36)", () 
     expect(res.status).toBe(405);
     expect(res.headers["allow"]).toBe("GET, POST");
     expect(res.headers["cache-control"]).toBe("no-store");
+  });
+});
+describe("GET /auth/password: language switch and Chinese page", () => {
+  it("renders the page in Chinese from the language cookie and from Accept-Language", async () => {
+    const fromCookie = await get(
+      makeHarness().deps,
+      "/auth/password",
+      "dsh_auth=good; dsh_auth_lang=zh",
+      "en",
+    );
+    expect(fromCookie.status).toBe(200);
+    expect(fromCookie.body).toContain('<html lang="zh-CN">');
+    expect(fromCookie.body).toContain("<title>修改密码</title>");
+    expect(fromCookie.body).toContain("身份验证入口");
+    expect(fromCookie.body).toContain("设置新密码以继续。此设备当前使用临时会话登录。");
+    expect(fromCookie.body).toContain(">当前密码</label>");
+    expect(fromCookie.body).toContain(">新密码</label>");
+    expect(fromCookie.body).toContain(">确认新密码</label>");
+    expect(fromCookie.body).toContain(">验证码</label>");
+    expect(fromCookie.body).toContain('placeholder="仅在启用两步验证时填写"');
+    expect(fromCookie.body).toContain("至少 14 个字符，需包含大写字母、小写字母、数字和特殊字符。");
+    expect(fromCookie.body).toContain(">修改密码</button>");
+    expect(fromCookie.body).toContain('aria-label="语言"');
+    expect(fromCookie.body).toContain(
+      '<a href="/auth/password?lang=zh" lang="zh" hreflang="zh" aria-current="true">中文</a>',
+    );
+    expect(fromCookie.body).toContain(
+      '<a href="/auth/password?lang=en" lang="en" hreflang="en">English</a>',
+    );
+    expect(fromCookie.body).not.toContain("Change password");
+    expect(fromCookie.body).not.toContain("Authentication gate");
+
+    const fromHeader = await get(makeHarness().deps, "/auth/password", "dsh_auth=good", "zh-CN");
+    expect(fromHeader.body).toContain('<html lang="zh-CN">');
+    const fallback = await get(makeHarness().deps);
+    expect(fallback.body).toContain('<html lang="en">');
+    expect(fallback.body).toContain("<title>Change password</title>");
+  });
+
+  it("redirects a valid ?lang= after the session gate and writes the preference cookie", async () => {
+    const anonymous = await get(makeHarness().deps, "/auth/password?lang=zh", null);
+    expect(anonymous.status).toBe(302);
+    expect(anonymous.headers["location"]).toBe("/auth/login?next=/auth/password");
+    expect(anonymous.headers["set-cookie"]).toBeUndefined();
+
+    const harness = makeHarness();
+    const switched = await get(harness.deps, "/auth/password?lang=zh&next=%2F&redirect=//evil.com");
+    expect(switched.status).toBe(302);
+    expect(switched.headers["location"]).toBe("/auth/password");
+    expect(switched.headers["cache-control"]).toBe("no-store");
+    expect(switched.headers["referrer-policy"]).toBe("no-referrer");
+    expect(switched.headers["set-cookie"]).toBe(
+      "dsh_auth_lang=zh; Max-Age=31536000; Path=/; HttpOnly; SameSite=Lax",
+    );
+    expect(switched.body).toBe("");
+
+    const secure = await get(makeHarness({ cookieSecure: true }).deps, "/auth/password?lang=zh");
+    expect(secure.headers["set-cookie"]).toContain("Secure");
+  });
+
+  it("ignores an invalid lang and preserves only the whitelisted notice", async () => {
+    const invalid = await get(makeHarness().deps, "/auth/password?lang=fr");
+    expect(invalid.status).toBe(200);
+    expect(invalid.headers["set-cookie"]).toBeUndefined();
+    expect(invalid.body).toContain('<html lang="en">');
+    expect(invalid.body).not.toContain("lang=fr");
+
+    const switched = await get(
+      makeHarness().deps,
+      "/auth/password?notice=password-changed&lang=zh",
+    );
+    expect(switched.status).toBe(302);
+    expect(switched.headers["location"]).toBe("/auth/password?notice=password-changed");
+
+    const shown = await get(
+      makeHarness().deps,
+      "/auth/password?notice=password-changed",
+      "dsh_auth=good; dsh_auth_lang=zh",
+    );
+    expect(shown.body).toContain("密码已修改，请使用新密码登录。");
+    expect(shown.body).not.toContain("Your password was changed.");
+    expect(shown.body).toContain('href="/auth/password?notice=password-changed&amp;lang=en"');
+    expect(shown.body).toContain('href="/auth/password?notice=password-changed&amp;lang=zh"');
   });
 });

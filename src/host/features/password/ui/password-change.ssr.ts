@@ -3,6 +3,22 @@ import { parseCookieHeader, queryOf } from "../../../shared/http/index.js";
 import { buildSetCookie, type SessionStore } from "../../../entities/session/index.js";
 import { PASSWORD_CHANGED_NOTICE, resolveLoginNotice } from "../model/login-notice.js";
 import {
+  DEFAULT_LANGUAGE,
+  copyFor,
+  htmlLang,
+  languageFromQueryValue,
+  passwordLanguageHref,
+  passwordLanguageSwitchLocation,
+  requestLanguage,
+  sendLanguageSwitch,
+  type Language,
+} from "../../../shared/i18n/index.js";
+import {
+  LANGUAGE_SWITCH_STYLE,
+  escapeHtml,
+  languageSwitchHtml,
+} from "../../../shared/login-page/index.js";
+import {
   LOGIN_PATH,
   PASSWORD_PATH,
   type PasswordChangeErrorBody,
@@ -27,6 +43,7 @@ import {
 export interface PasswordChangePageDeps {
   sessions: () => SessionStore | undefined;
   cookieName: string;
+  cookieSecure: boolean;
 }
 
 /** 改密响应写出需要的 deps 子集（清 cookie 用）。 */
@@ -54,54 +71,69 @@ form{margin-top:18px}
 label{display:block;margin-bottom:6px;font-size:12px;font-weight:500;line-height:18px;color:var(--muted)}
 input{width:100%;height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);font-family:inherit;font-size:16px;line-height:22px;outline:none}
 input:focus-visible{border-color:var(--focus);box-shadow:0 0 0 3px var(--ring)}
-button{width:100%;height:44px;margin-top:18px;border:0;border-radius:10px;background:var(--btn);color:var(--btn-ink);font-family:inherit;font-size:15px;font-weight:600;line-height:22px;cursor:pointer}`;
+button{width:100%;height:44px;margin-top:18px;border:0;border-radius:10px;background:var(--btn);color:var(--btn-ink);font-family:inherit;font-size:15px;font-weight:600;line-height:22px;cursor:pointer}
+.meta{margin:14px 0 0;text-align:center}
+${LANGUAGE_SWITCH_STYLE}`;
 
 /**
  * 自足改密页 HTML：唯一表单（POST /auth/password），隐藏字段 `nav=1` 让成功走 302
  * 而非 JSON；`current/password/confirm/code` 四字段**无一回填 value**（hidden 的
  * nav 是契约要求，属唯一例外）。无 `<script>`，页面不依赖任何 JS 也能提交。
  */
-export function passwordChangePageHtml(notice: string | undefined): string {
+export function passwordChangePageHtml(
+  notice: string | undefined,
+  language: Language = DEFAULT_LANGUAGE,
+): string {
+  const copy = copyFor(language);
   const noticeHtml =
-    notice === undefined || notice === "" ? "" : `<p class="notice" role="status">${notice}</p>`;
+    notice === undefined || notice === ""
+      ? ""
+      : `<p class="notice" role="status">${escapeHtml(notice)}</p>`;
+  const hasNotice = notice !== undefined && notice !== "";
+  const switchHtml = languageSwitchHtml({
+    language,
+    enHref: passwordLanguageHref("en", { notice: hasNotice }),
+    zhHref: passwordLanguageHref("zh", { notice: hasNotice }),
+  });
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${htmlLang(language)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>Change password</title>
+<title>${escapeHtml(copy["password.title"])}</title>
 <style>${PAGE_CSS}</style>
 </head>
 <body>
 <main class="card">
 <header>
-<p class="kicker">Authentication gate</p>
-<h1>Change password</h1>
-<p class="hint">Set a new password to continue. This device is signed in with a temporary session.</p>
+<p class="kicker">${escapeHtml(copy["password.kicker"])}</p>
+<h1>${escapeHtml(copy["password.heading"])}</h1>
+<p class="hint">${escapeHtml(copy["password.hint"])}</p>
 </header>
 ${noticeHtml}
 <form method="post" action="${PASSWORD_PATH}">
 <input type="hidden" name="nav" value="1">
 <div class="field">
-<label for="current">Current password</label>
+<label for="current">${escapeHtml(copy["password.currentLabel"])}</label>
 <input id="current" name="current" type="password" autocomplete="current-password" required>
 </div>
 <div class="field">
-<label for="password">New password</label>
+<label for="password">${escapeHtml(copy["password.newLabel"])}</label>
 <input id="password" name="password" type="password" autocomplete="new-password" required>
 </div>
 <div class="field">
-<label for="confirm">Confirm new password</label>
+<label for="confirm">${escapeHtml(copy["password.confirmLabel"])}</label>
 <input id="confirm" name="confirm" type="password" autocomplete="new-password" required>
 </div>
 <div class="field">
-<label for="code">Verification code</label>
-<input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="Only if two-factor is enabled">
+<label for="code">${escapeHtml(copy["password.codeLabel"])}</label>
+<input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="${escapeHtml(copy["password.codePlaceholder"])}">
 </div>
-<p class="hint">At least 14 characters, including an uppercase letter, a lowercase letter, a digit and a special character.</p>
-<button type="submit">Change password</button>
+<p class="hint">${escapeHtml(copy["password.policy"])}</p>
+<button type="submit">${escapeHtml(copy["password.submit"])}</button>
 </form>
+<div class="meta">${switchHtml}</div>
 </main>
 </body>
 </html>
@@ -138,11 +170,23 @@ export function handlePasswordChangePage(
     redirect(res, `${LOGIN_PATH}?next=${PASSWORD_PATH}`);
     return;
   }
+  const query = queryOf(req);
+  const queryLang = languageFromQueryValue(query.get("lang"));
+  if (queryLang !== undefined) {
+    sendLanguageSwitch(res, {
+      sessionCookieName: deps.cookieName,
+      cookieSecure: deps.cookieSecure,
+      language: queryLang,
+      location: passwordLanguageSwitchLocation(query),
+    });
+    return;
+  }
+  const language = requestLanguage(req, deps.cookieName);
   res.setHeader("cache-control", "no-store");
   res.setHeader("pragma", "no-cache");
   res.setHeader("referrer-policy", "no-referrer");
   res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-  res.end(passwordChangePageHtml(resolveLoginNotice(queryOf(req).get("notice"))));
+  res.end(passwordChangePageHtml(resolveLoginNotice(query.get("notice"), language), language));
 }
 
 /**

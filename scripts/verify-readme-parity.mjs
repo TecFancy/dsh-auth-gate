@@ -12,9 +12,11 @@
  * 2. **Shape** - per section, the same number of list items, fenced code blocks, `###`
  *    subsections and table rows (with matching column counts): a translation may be
  *    shorter, it may not lose blocks or rows.
- * 3. **Images** - one English-UI screenshot set shared by both READMEs: the two reference
- *    lists must be identical, every path must exist on disk, and no `*.zh.png` asset may
- *    be referenced or kept in `docs/demo/` (locale-split screenshots were retired).
+ * 3. **Images** - one shared screenshot set: the two reference lists must be identical and
+ *    every path must exist on disk. The English UI is the default set; a `*.zh.png` asset is
+ *    allowed only as an explicitly paired localized companion (same stem as an existing
+ *    `*.png` sibling, both referenced by both READMEs). Unreferenced locale-split assets in
+ *    `docs/demo/` still fail.
  * 4. **Link targets** - the same set of relative repository paths is referenced by both
  *    after collapsing language suffixes (`deployment.md` == `deployment_zh.md`), so a
  *    translation cannot silently drop a reference; the language switch is excluded.
@@ -141,19 +143,26 @@ for (const path of enImages)
   if (!zhImages.has(path)) note(`${zh.file}: missing shared image ${path}`);
 for (const path of zhImages)
   if (!enImages.has(path)) note(`${en.file}: missing shared image ${path}`);
+const referencedImages = new Set([...enImages, ...zhImages]);
 for (const data of Object.values(parsed)) {
   for (const path of data.images) {
     if (!existsSync(join(ROOT, path))) note(`${data.file}: missing image ${path}`);
-    if (path.includes(".zh."))
-      note(`${data.file}: screenshots must use the English UI, found ${path}`);
   }
+}
+for (const path of referencedImages) {
+  if (!path.endsWith(".zh.png")) continue;
+  const sibling = path.replace(/\.zh\.png$/, ".png");
+  if (!referencedImages.has(sibling))
+    note(`${path}: localized screenshot requires the paired English-UI sibling ${sibling}`);
 }
 const demoDir = join(ROOT, "docs/demo");
 for (const asset of readdirSync(demoDir)) {
-  if (asset.endsWith(".zh.png"))
-    note(
-      `docs/demo/${asset}: locale-split screenshots were retired, keep the English-UI shot only`,
-    );
+  if (!asset.endsWith(".zh.png")) continue;
+  const sibling = asset.replace(/\.zh\.png$/, ".png");
+  if (!existsSync(join(demoDir, sibling)))
+    note(`docs/demo/${asset}: localized screenshot has no English-UI sibling docs/demo/${sibling}`);
+  if (!referencedImages.has(`docs/demo/${asset}`))
+    note(`docs/demo/${asset}: locale-split screenshot must be referenced by both READMEs`);
 }
 
 const enTargets = new Set(en.targets);
