@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.27.0](https://github.com/TecFancy/dsh-auth-gate/compare/v0.26.1...v0.27.0) (2026-12-23)
+
+
+### Features
+
+* **login:** add zh/en language switch to server-rendered pages ([#186](https://github.com/TecFancy/dsh-auth-gate/issues/186)) ([958ceb7](https://github.com/TecFancy/dsh-auth-gate/commit/958ceb72c579e1c3b9317fde1d987c05e3001468))
+
 ## [0.26.1](https://github.com/TecFancy/dsh-auth-gate/compare/v0.26.0...v0.26.1) (2026-12-20)
 
 
