@@ -2,5 +2,5 @@
 # of the last confirmed-consistent state. Both languages carry equal
 # authority; after editing either side, bring the other along and re-record
 # with:  npm run bilingual:re-record -- .agents/notes/implemented/feature/2026-09-23-post-change-redirect-and-nav-identity
-2026-09-23-post-change-redirect-and-nav-identity.md: b6fe06620cd3d1eab8e3b779c5e950b1ded2cdb2
-2026-09-23-post-change-redirect-and-nav-identity.zh.md: 1b52a90e312653b272b6bc683e0251013f3ba08c
+2026-09-23-post-change-redirect-and-nav-identity.md: acd6aa8e87819831865891a3c8b24c106fc145ee
+2026-09-23-post-change-redirect-and-nav-identity.zh.md: 82d8231b3013b9dccc96e062c488d1fcdd6a11c5

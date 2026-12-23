@@ -152,7 +152,8 @@ class names are not referenced), so a host rework that no longer matches will **
 the gear** (never destructive); if a host re-render removes the injected node, the next sync re-adds
 it, and the frame-level check was only run against the current host version (0.1.5-rc.2). README
 assets: the nav-rail close-up `docs/demo/account-nav-icon.en.png` (host gear and our shield side by
-side); every README screenshot uses the English UI and the same set serves both locales (D24.3). The
+side); the READMEs share one light-theme screenshot set, English by default plus the paired Chinese
+login page (D24.3). The
 success panel is the fallback for a refused navigation: no shot is kept for it, because a
 browser-level refusal is the only way in and a network-level block commits an error page instead -
 that branch is pinned by `src/client/account-relogin.test.tsx`.
@@ -163,13 +164,14 @@ After reading the shipped READMEs the owner asked for three things: screenshots 
 languages, the Chinese file must not read like a word-for-word translation, and the npm listing and
 the GitHub repository description must say the same thing as the README.
 
-1. **One English screenshot set.** The locale-suffixed pair shipped in D24.2 is retired: the
-   screenshots capture the English UI, which is what an evaluator sees first; the server-rendered
-   pages now localize through their own switch (see
-   [the bilingual pages note](2026-12-23-login-page-bilingual.md)), so mixed-language pages no
-   longer describe the rendered product. Both READMEs now reference the same English-UI light-theme
-   assets and every `*.zh.png` file is deleted. The parity gate enforces the new invariant (identical
-   image sets on both sides, no `*.zh.png` under `docs/demo/`).
+1. **One shared screenshot set, with a paired Chinese login card.** The locale-suffixed pair
+   shipped in D24.2 is retired: the screenshots capture the English UI, which is what an evaluator
+   sees first; the server-rendered pages now localize through their own switch (see
+   [the bilingual pages note](2026-12-23-login-page-bilingual.md)). Both READMEs reference the same
+   light-theme assets, including the Chinese login page `docs/demo/login-page.zh.png` next to its
+   English sibling `docs/demo/login-page.png`; the older `*.en.png`/`*.zh.png` pairs stay retired.
+   The parity gate enforces identical image sets on both sides and allows a `*.zh.png` asset only
+   as a referenced pair with its English-UI sibling.
 2. **Native Chinese, not a calque.** `README.zh.md` was rewritten in Chinese technical prose -
    same skeleton, same facts, same links - dropping literal transfers such as "version corridors"
    (版本走廊), "fix regressions" (修复回归) and "login card" (登录卡), and unifying terminology

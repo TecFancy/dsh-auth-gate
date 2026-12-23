@@ -250,8 +250,8 @@ If you would rather run an instance that never reads a credential, use password 
 
 ## See it in action
 
-Every screenshot below uses the **English UI**, and both READMEs share the same set of
-images. The plugin's own panels follow the host GUI language; the plugin's server-rendered
+Unless noted, the screenshots below use the **English UI**, and both READMEs share the
+same set of images. The plugin's own panels follow the host GUI language; the plugin's server-rendered
 pages resolve Chinese or English from the request and show a visible language switch in
 the card footer.
 
@@ -260,6 +260,11 @@ server-side and follows the resolved page language; the screenshot shows the def
 English:
 
 ![Login page](docs/demo/login-page.png)
+
+The same card in Chinese (the footer switch changes the language and remembers the
+choice):
+
+![Login page in Chinese](docs/demo/login-page.zh.png)
 
 The server-rendered pages - the login cards (token, password, TOTP, passkey and the
 401/429/403 failure cards), the first-run wizard and its token result page, and the
