@@ -412,6 +412,7 @@ dsh-auth user passwd admin                  # 修改密码（需要输入两次�
 dsh-auth user role admin user               # 授予/撤销管理员角色：user role <name> <admin|user>
 dsh-auth user disable admin                 # 阻止该用户今后登录，并吊销其已登录的会话
 dsh-auth user enable admin                  # 重新启用被禁用的用户（只重置口令仍登不进来）
+dsh-auth user remove admin                  # 删除账号记录（哈希、TOTP、通行密钥一并删除）
 dsh-auth user totp enable admin             # 生成 TOTP 密钥（打印 otpauth:// URI）
 dsh-auth user totp disable admin            # 删除 TOTP 密钥
 dsh-auth passkey list admin                 # 列出某用户的通行密钥（label、id 前缀、创建/最近使用、BE/BS）
@@ -425,7 +426,9 @@ profile 内，需要经由 profile 调用，详见[快速开始](#快速开始)�
 `dsh-auth user passwd` 是独立进程，够不到会话存储：它记录这次变更，插件的会话扫描器在
 `revokeSweepMs`（默认约 5 秒）内吊销该用户此前的会话，插件下次重启时同样生效。Web 面的改密
 （设置面板、管理员重置）立即吊销；`dsh-auth user disable` 也会阻止今后登录，并在同一个扫描周期内
-吊销已签发的会话。
+吊销已签发的会话。`dsh-auth user remove` 删除整条账号记录（密码哈希、TOTP 密钥、passkey handle
+与通行密钥），并拒绝删除最后一条用户记录、最后一位活跃管理员、最后启用用户或最后一位启用
+passkey 持有者；旧会话在同一扫描周期内被清理，`revokeSweepMs: 0` 会关闭该扫描。
 
 - **备份用户列表。** `$DSH_HOME/auth/users.yaml` 是 password 模式部署唯一必须保留的状态
   （`version: 1`，每用户一条记录，权限 `0600`）；每次写入前，上一份会被保留为
