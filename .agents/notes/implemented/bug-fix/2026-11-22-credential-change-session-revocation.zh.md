@@ -23,8 +23,8 @@ helper（`src/host/entities/user/model/password-change-mark.ts` 里的 `applyPas
 - 被禁用的用户，全部会话都被撤销；
 - 有 `password_changed_at` 的用户，凭证版本更旧的会话被撤销（会话记录签发时读到的版本，所以
   「校验跨越改密」也造不出幸存者）；变更之后用新口令登录签发的会话保留，这让扫描是幂等的；
-- 已不在 `users.yaml` 里的 subject，全部会话都被撤销。bootstrap 会话不会被会话存储枚举，内部
-  `token` subject 按名字豁免。
+- 已不在 `users.yaml` 里的 subject，全部会话都被撤销。bootstrap 类别的会话不会被会话存储枚举，
+  其余已不在 `users.yaml` 的 subject 一律撤销（名字是 `token` 的也一样）。
 
 Web 路径仍然立即撤销；扫描是 CLI 路径和重启之后的兜底。间隔仍是 `revokeSweepMs`（默认 5 秒），
 `0` 保留既有的关闭选项：没有定时器，CLI 路径就退回等 TTL 到期。CLI 在 `user passwd` 成功后会把这段
@@ -48,6 +48,6 @@ CLI 重置现在会吊销会话，但不是同步的：窗口是一轮扫描间�
 会拉长到下次启动，而运维配置了 `0` 时则不存在（CLI 读不到那个配置，所以它的提示无条件写明这段
 延迟）。时间戳是对 `users.yaml` schema 的新增：旧文件按可选字段原样加载，而本版本写出的文件带着旧版本
 严格 schema 会拒绝的键，所以第一次改密之后不要降级插件。被删除的用户走同一条孤儿扫描，这也意味着在
-`users.yaml` 里改名会把旧 subject 登出。bootstrap 类别与 `token` subject 不在扫描范围内，因为两者都
-不是 `users.yaml` 用户。Web 路径上面向用户的行为不变；
+`users.yaml` 里改名会把旧 subject 登出。bootstrap 类别不在扫描范围内，因为它不是 `users.yaml`
+用户；名为 `token` 的 subject 一旦不在 `users.yaml` 里，也和其它 subject 一样被清理。Web 路径上面向用户的行为不变；
 [自助改密笔记](../feature/2026-09-23-self-service-password-change.zh.md)仍然拥有那条流程。

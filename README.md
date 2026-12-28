@@ -521,6 +521,7 @@ dsh-auth user passwd admin                  # change a password (read twice; the
 dsh-auth user role admin user               # grant/revoke the admin role: user role <name> <admin|user>
 dsh-auth user disable admin                 # block future logins + revoke that user's live sessions
 dsh-auth user enable admin                  # re-enable a disabled user (a reset alone does not let them in)
+dsh-auth user remove admin                  # delete the account record (hash, TOTP, passkeys)
 dsh-auth user totp enable admin             # generate a TOTP secret (prints an otpauth:// URI)
 dsh-auth user totp disable admin            # remove the TOTP secret
 dsh-auth passkey list admin                 # list a user's passkeys (label, id prefix, created/last used, BE/BS)
@@ -537,7 +538,10 @@ records the change and the plugin's session sweeper revokes that user's earlier 
 within `revokeSweepMs` (~5 s by default), or on the next plugin restart. A web-surface
 change (the Settings panel, an admin reset) revokes them immediately; `dsh-auth user
 disable` also blocks future logins and revokes the issued sessions within the same sweep
-interval.
+interval. `dsh-auth user remove` deletes the whole account record — password hash, TOTP
+secret, passkey handle and passkeys — and refuses to remove the last user, the last active
+admin, the last enabled user, or the last enabled passkey holder; old sessions are swept
+out in the same interval, and `revokeSweepMs: 0` turns that sweep off.
 
 - **Back up the user list.** `$DSH_HOME/auth/users.yaml` is the only state a password-mode
   deployment must preserve (`version: 1`, one record per user, mode `0600`); before each

@@ -107,13 +107,17 @@ carry the `password_changed_at` value their sign-in observed, so a login whose
 hash check began before the change and finished after it is still revoked;
 comparing issuance time alone would keep it alive. A disabled user's sessions stop
 working within the same sweep interval. A user deleted from `users.yaml` loses
-every session on that same sweep (bootstrap sessions and the internal `token`
-subject are exempt), and `dsh-auth user add` enforces the same password policy as
+every session on that same sweep (bootstrap-kind sessions are not enumerated by the
+store, and every remaining subject — including one named `token` — is revoked once
+it is absent from `users.yaml`), and `dsh-auth user add` enforces the same password policy as
 the web write paths, so the CLI cannot create a weak initial password. The sweep
 is the whole mechanism, so a deployment that sets `revokeSweepMs: 0` disables it:
 the CLI path then revokes nothing, and only the web paths revoke immediately. The
 CLI prints that caveat; changing the password from the account page is the
-immediate option.
+immediate option. `dsh-auth user remove` deletes the whole record and refuses to
+leave an empty user table, the last active admin, the last enabled user, or the
+last enabled passkey holder — so it can never reopen the first-run wizard window
+or lock a passkey-only instance out.
 
 Rationale: [the self-service change note](../.agents/notes/implemented/feature/2026-09-23-self-service-password-change.md),
 [the password policy note](../.agents/notes/implemented/architecture/2026-09-23-password-policy-and-users-lock.md).

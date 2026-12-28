@@ -30,8 +30,9 @@ next start:
   older; sessions store the stamp observed at sign-in, so a verification that straddled the change
   cannot mint a survivor, while sessions issued after the change survive, which keeps the sweep
   idempotent;
-- a subject no longer present in `users.yaml` loses every session. Bootstrap sessions are not
-  enumerated by the store, and the internal `token` subject is exempt by name.
+- a subject no longer present in `users.yaml` loses every session. Bootstrap-kind sessions are
+  not enumerated by the store, and every remaining subject — including one named `token` — is
+  revoked once it is absent from `users.yaml`.
 
 The web paths still revoke immediately; the sweep is the backstop for the CLI path and after a
 restart. The interval stays `revokeSweepMs` (default 5 s), and `0` keeps the pre-existing opt-out:
@@ -63,7 +64,8 @@ delay unconditionally). The timestamp is a `users.yaml` schema addition: older f
 unchanged because the field is optional, while a file written by this release carries a key older
 releases' strict schema rejects, so do not downgrade the plugin after the first password change.
 Removed users are swept through the same orphan pass, which also means renaming a user in
-`users.yaml` signs the old subject out. The bootstrap kind and the `token` subject stay outside
-the sweep because neither is a `users.yaml` user. The client-facing behaviour on the web paths is
+`users.yaml` signs the old subject out. The bootstrap kind stays outside the sweep because it is
+not a `users.yaml` user; a `token`-named subject is swept like any other once absent from
+`users.yaml`. The client-facing behaviour on the web paths is
 unchanged; [the self-service change note](../feature/2026-09-23-self-service-password-change.md)
 still owns that flow.
