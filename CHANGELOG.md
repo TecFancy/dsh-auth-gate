@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.28.0](https://github.com/TecFancy/dsh-auth-gate/compare/v0.27.0...v0.28.0) (2026-12-28)
+
+
+### Features
+
+* **cli:** add user remove with last-record guards ([#188](https://github.com/TecFancy/dsh-auth-gate/issues/188)) ([6435712](https://github.com/TecFancy/dsh-auth-gate/commit/6435712713297b0ec6b8db42a47657ce32e32973))
+
 ## [0.27.0](https://github.com/TecFancy/dsh-auth-gate/compare/v0.26.1...v0.27.0) (2026-12-23)
 
 
