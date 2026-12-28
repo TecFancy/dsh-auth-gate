@@ -11,6 +11,7 @@ import type { WrappableServer } from "../../src/host/shared/guard/index.js";
 import { apply, Config, inject, name } from "../../src/index.js";
 import { hashPassword } from "../../src/host/features/password/index.js";
 import { writeUsersFile } from "../../src/host/entities/user/index.js";
+import { main as cliMain, type CliIo } from "../../src/cli.js";
 import { PACKAGE_VERSION } from "./package-version.js";
 
 type RealServer = WrappableServer & { readonly port: number };
@@ -19,7 +20,7 @@ const TEST_PASSWORD = "s3cret-pw";
 /** 测试用扫描间隔：远小于 waitFor 超时，真实路径仍是插件自己的定时器。 */
 const SWEEP_MS = 50;
 
-async function mountPasswordStack(): Promise<{
+async function mountPasswordStack(revokeSweepMs: number = SWEEP_MS): Promise<{
   ctx: Context;
   port: number;
   fibers: Fiber[];
@@ -64,7 +65,7 @@ async function mountPasswordStack(): Promise<{
         mode: "password",
         cookieSecure: false,
         usersFile,
-        revokeSweepMs: SWEEP_MS,
+        revokeSweepMs,
       },
     ),
   );
@@ -87,6 +88,25 @@ async function seedUser(usersFile: string, disabled: boolean): Promise<void> {
   });
 }
 
+/** 写两个用户：要删的 `admin` 与旁观者 `other`，两者同口令。 */
+async function seedTwoUsers(usersFile: string): Promise<void> {
+  const hash = await hashPassword(TEST_PASSWORD);
+  await writeUsersFile(usersFile, {
+    users: new Map([
+      ["admin", { passwordHash: hash, disabled: false }],
+      ["other", { passwordHash: hash, disabled: false }],
+    ]),
+  });
+}
+
+function cliIo(): CliIo {
+  return {
+    out: () => undefined,
+    err: () => undefined,
+    readLines: () => Promise.resolve([]),
+  };
+}
+
 async function unmountStack(fibers: Fiber[], root: string): Promise<void> {
   for (const fiber of [...fibers].reverse()) {
     await fiber.dispose();
@@ -94,11 +114,11 @@ async function unmountStack(fibers: Fiber[], root: string): Promise<void> {
   rmSync(root, { recursive: true, force: true });
 }
 
-async function login(base: string): Promise<string> {
+async function login(base: string, username = "admin"): Promise<string> {
   const res = await fetch(`${base}/auth/login`, {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
-    body: `username=admin&password=${TEST_PASSWORD}`,
+    body: `username=${username}&password=${TEST_PASSWORD}`,
     redirect: "manual",
   });
   expect(res.status).toBe(302);
@@ -136,6 +156,68 @@ describe("integration: disabling a user revokes live sessions", () => {
       expect(await statusRes.text()).toBe(
         `{"authenticated":false,"logoutOrder":1000,"passkeyEnabled":false,"passwordLoginDisabled":false,"mode":"password","version":"${PACKAGE_VERSION}"}`,
       );
+    } finally {
+      await unmountStack(fibers, root);
+    }
+  });
+});
+
+describe("integration: removing a user revokes live sessions", () => {
+  it("rejects the removed user's cookie and new logins after CLI `user remove`, leaving peers intact", async () => {
+    const { ctx, port, fibers, root, usersFile } = await mountPasswordStack();
+    try {
+      await seedTwoUsers(usersFile);
+      const base = `http://127.0.0.1:${port}`;
+      const cookie = await login(base, "admin");
+      const peerCookie = await login(base, "other");
+      expect(await probeStatus(base, cookie)).toBe(200);
+      expect(await probeStatus(base, peerCookie)).toBe(200);
+      await waitForSessions(ctx);
+
+      const code = await cliMain(["user", "remove", "admin", "--file", usersFile], cliIo());
+      expect(code).toBe(0);
+
+      // 新登录立即失败（登录路径每次现读 users.yaml）
+      const relogin = await fetch(`${base}/auth/login`, {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: `username=admin&password=${TEST_PASSWORD}`,
+        redirect: "manual",
+      });
+      expect(relogin.status).toBe(401);
+
+      // 旧 cookie 由 sweeper 在下一轮吊销；用轮询等待，不硬睡
+      let status = 200;
+      const deadline = Date.now() + 5_000;
+      while (Date.now() < deadline) {
+        status = await probeStatus(base, cookie);
+        if (status === 401) break;
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      }
+      expect(status).toBe(401);
+
+      // 旁观者会话保持可用
+      expect(await probeStatus(base, peerCookie)).toBe(200);
+    } finally {
+      await unmountStack(fibers, root);
+    }
+  });
+
+  it("does not revoke the removed user's live session when revokeSweepMs is 0", async () => {
+    const { ctx, port, fibers, root, usersFile } = await mountPasswordStack(0);
+    try {
+      await seedTwoUsers(usersFile);
+      const base = `http://127.0.0.1:${port}`;
+      const cookie = await login(base, "admin");
+      expect(await probeStatus(base, cookie)).toBe(200);
+      await waitForSessions(ctx);
+
+      const code = await cliMain(["user", "remove", "admin", "--file", usersFile], cliIo());
+      expect(code).toBe(0);
+
+      // 扫描关闭：旧会话保持可用，直到过期
+      await new Promise((resolve) => setTimeout(resolve, SWEEP_MS * 3));
+      expect(await probeStatus(base, cookie)).toBe(200);
     } finally {
       await unmountStack(fibers, root);
     }

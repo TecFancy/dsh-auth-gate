@@ -11,6 +11,7 @@ export const USAGE = `Usage:
   dsh-auth user list [--file <path>]
   dsh-auth user disable <name> [--file <path>]
   dsh-auth user enable <name> [--file <path>]
+  dsh-auth user remove <name> [--file <path>]
   dsh-auth user totp <enable|disable> <name> [--file <path>]
   dsh-auth passkey list <name> [--file <path>]
   dsh-auth passkey rm <name> (--id <prefix> | --all) [--force] [--file <path>]

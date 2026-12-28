@@ -1,0 +1,6 @@
+# Bilingual-pair consistency record: the git blob hash of each side as
+# of the last confirmed-consistent state. Both languages carry equal
+# authority; after editing either side, bring the other along and re-record
+# with:  npm run bilingual:re-record -- .agents/notes/implemented/feature/2026-12-28-cli-user-remove
+2026-12-28-cli-user-remove.md: 1f686767a968012bcca1a8f1b2926d766bab1e64
+2026-12-28-cli-user-remove.zh.md: 66b966212ef1168623c1f482c28f9f331d9740a3

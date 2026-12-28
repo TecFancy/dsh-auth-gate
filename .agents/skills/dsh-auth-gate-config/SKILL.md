@@ -131,6 +131,7 @@ pnpm --dir "${DSH_HOME:-$HOME/.dsh}/profiles/<profile>" exec dsh-auth user role 
 pnpm --dir "${DSH_HOME:-$HOME/.dsh}/profiles/<profile>" exec dsh-auth user list
 pnpm --dir "${DSH_HOME:-$HOME/.dsh}/profiles/<profile>" exec dsh-auth user disable <name>
 pnpm --dir "${DSH_HOME:-$HOME/.dsh}/profiles/<profile>" exec dsh-auth user enable <name>
+pnpm --dir "${DSH_HOME:-$HOME/.dsh}/profiles/<profile>" exec dsh-auth user remove <name> # delete the account record (hash, TOTP, passkeys) / 删除账号记录（哈希、TOTP、通行密钥）
 pnpm --dir "${DSH_HOME:-$HOME/.dsh}/profiles/<profile>" exec dsh-auth user totp enable <name> # prints base32 secret + otpauth:// URI / 生成 TOTP 密钥（打印 base32 与 otpauth:// URI）
 pnpm --dir "${DSH_HOME:-$HOME/.dsh}/profiles/<profile>" exec dsh-auth user totp disable <name>
 pnpm --dir "${DSH_HOME:-$HOME/.dsh}/profiles/<profile>" exec dsh-auth passkey list <name> # label, id prefix, created/last used, BE/BS / 列出某用户的通行密钥
@@ -149,6 +150,11 @@ pnpm --dir "${DSH_HOME:-$HOME/.dsh}/profiles/<profile>" exec dsh-auth skill inst
 - Disable blocks new logins and, in password mode, strips live sessions within
   `revokeSweepMs`; `0` turns the sweep off (sessions then only expire). /
   禁用挡新登录，并在 `revokeSweepMs` 窗口内收回已签发会话；`0` 关闭扫描（会话只等到期）。
+- Remove deletes the whole account record and refuses the last user, the last active admin, the
+  last enabled user, or the last enabled passkey holder; old sessions follow the same sweep, and
+  the CLI prints the sweep caveat. /
+  移除会删除整条账号记录，并拒绝删掉最后一条用户、最后一位活跃管理员、最后启用用户或最后一位启用
+  passkey 持有者；旧会话走同一扫描，CLI 会打印扫描提示。
 
 ## Settings panel: account security / 设置面板：账号安全
 

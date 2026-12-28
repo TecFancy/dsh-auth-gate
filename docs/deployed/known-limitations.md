@@ -33,6 +33,13 @@ plugin, with the mechanism behind it and the decision record that fixed it.
   change, an administrator's reset) revoke immediately. Sessions issued by the DSH
   host's own login are outside this plugin's revocation; manage them in Remote
   connection's device list.
+- **`dsh-auth user remove` is CLI-only.** There is no web delete button: the admin panel is
+  list + reset (D25), and deletion is an irreversible removal of another user's login factors.
+  The CLI deletes the full record (hash, TOTP, passkeys) and refuses to remove the last user,
+  the last active admin, the last enabled user, or the last enabled passkey holder; old
+  sessions are swept within `revokeSweepMs` (or not at all with `0`). Deleting the CLI user
+  does not revoke sessions issued by the DSH host's own login (`hostSessionTrust`), which stay
+  in DSH device management, and it does not erase workspaces or shared host data.
 - **Passkey deployment prerequisites**: the RP ID is derived from `publicHost` and must be a domain (no IP,
   no port), and browsers only expose WebAuthn over HTTPS (or `http://localhost`). Plain-http intranet
   addresses, a direct `http://127.0.0.1:3080`, and the `dsh-auth-proxy` local proxy (`http://127.0.0.1:8443`)
